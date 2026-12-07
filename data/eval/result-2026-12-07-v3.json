@@ -1,0 +1,9 @@
+{
+  "version": "v3",
+  "model": "gemini-3.6-flash",
+  "result": { "accurate": 10, "total": 10, "target": 8 },
+  "baseline": { "version": "v2", "accurate": 3, "total": 10 },
+  "graded_by": "사용자 전체 평가 (줄 단위 채점표는 제출하지 않음)",
+  "caution": "지시문을 고칠 때 쓴 영상과 같은 10개다. 처음 보는 영상으로 다시 확인해야 한다.",
+  "known_gaps": ["MQE5AU-p5KI: 거물의 갑옷을 애니에게 주는 내용 누락", "YFmC-GRBvoY: 초반 조이, 코부코, 레넥톤 누락", "QVaa6iaZSzI: 바드 1번 배치에서 잭스 누락"]
+}

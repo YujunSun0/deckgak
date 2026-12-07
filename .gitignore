@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+voice/
+
+# 브라우저 로그
+.playwright-mcp/
+
+# 유튜브, 라이엇에서 받은 데이터와 그 결과물 (보관 기간 제한이 있어 Git 기록에 남기지 않음)
+data/matches.jsonl
+data/candidates.json
+data/champions.png
+data/extracted/
+data/eval/*/
+채점표*.html
