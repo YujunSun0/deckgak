@@ -1,12 +1,12 @@
 // F-10: 영상에서 뽑은 덱과 같은 덱을 라이엇 전적에서 찾아 실제 배치와 아이템 사용률을 돌려준다.
 import { readFileSync } from 'node:fs';
-import { ALIASES } from '../src/aliases.ts';
+import { anchors } from '../src/anchors.mjs';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const terms = load('terms.json'), ids = load('ids.json');
 const champ = new Map(terms.champions.map((c) => [c.id, c]));
 const byName = new Map(terms.champions.map((c) => [c.name, c]));
-const squash = (s) => String(s ?? '').toLowerCase().replace(/[\s./]/g, '');
+export { anchors };
 const MIN = 8; // 이보다 적으면 "전적 부족"
 
 const games = readFileSync(new URL('../data/matches.jsonl', import.meta.url), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
@@ -20,27 +20,6 @@ export const boards = games.flatMap((g) => g.boards.map((b) => {
   }
   return { level: b.level, place: b.place, units: [...star.keys()], star, items, traits: new Map(b.traits.map(([id, n]) => [ids.traits[id] ?? id, n])) };
 }));
-
-// 덱 이름에서 꼭 있어야 할 챔피언과 시너지를 찾는다.
-export function anchors(deck) {
-  const units = new Set();
-  let traits = [], text = squash(deck.deck_name);
-  for (const name of [...terms.traits].sort((a, b) => b.length - a.length)) {
-    const key = squash(name), i = text.indexOf(key);
-    if (i < 0 || (key.length < 2 && !new RegExp(`\\d${key}`).test(text))) continue;
-    const num = text.slice(0, i).match(/(\d+)$/)?.[1];
-    traits.push([name, num ? Number(num) : 1]);
-    text = text.replace(key, ' ');
-  }
-  const names = [...terms.champions.map((c) => [c.name, c.name]), ...Object.entries(ALIASES).filter(([, n]) => byName.has(n))].sort((a, b) => b[0].length - a[0].length);
-  const words = String(deck.deck_name).split(/\s+/);
-  for (const [word, name] of names) {
-    const key = squash(word);
-    if (key.length >= 2 ? text.includes(key) : words.includes(word)) { units.add(name); text = text.replace(key, ' '); }
-  }
-  for (const c of String(deck.carry ?? '').split(/[,/·&]|\s와\s|\s과\s/)) if (byName.has(c.trim())) units.add(c.trim());
-  return { units: [...units], traits };
-}
 
 export function findBoards(deck) {
   const a = anchors(deck);

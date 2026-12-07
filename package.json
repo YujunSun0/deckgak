@@ -2,10 +2,17 @@
   "name": "deckgak",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
+    "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "save": "node --env-file=.env scripts/save-results.mjs",
     "find": "node --env-file=.env scripts/find-videos.mjs",
     "review": "node scripts/build-review.mjs data/extracted/v3-final 채점표-v3.html"
+  },
+  "dependencies": {
+    "postgres": "^4.2.0"
   }
 }
