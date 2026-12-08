@@ -1,13 +1,15 @@
+import type { CSSProperties } from 'react';
 import { Filter, one, type Query } from '@/components/filter';
 import { db } from '@/lib/db';
 import { pct, when } from '@/lib/decks';
+import { profileIcon, rankIcon } from '@/lib/info';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '랭킹' };
 const NAME: Record<string, string> = { CHALLENGER: '챌린저', GRANDMASTER: '그랜드마스터', MASTER: '마스터', DIAMOND: '다이아' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams, tier = NAME[one(q.tier)] ? one(q.tier) : '', sql = db();
-  const rows = await sql`select * from rankings where ${tier} in ('', tier) order by rank`;
+  const rows = await sql`select rank, prev, icon, tier, division, name, lp, wins, games, updated_at from rankings where ${tier} in ('', tier) order by rank`;
   return (
     <>
       <h1>한국 서버 랭킹</h1>
@@ -16,16 +18,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         <>
           <p className="sub">{when(rows[0].updated_at)} 기준 · 상위 300명까지</p>
           <div className="scroll">
-            <table>
-              <thead><tr><th>순위</th><th className="l">소환사</th><th className="l">티어</th><th>점수</th><th>4등 이내</th><th>게임</th></tr></thead>
-              <tbody>{rows.map((r) => (
-                <tr key={r.rank}>
-                  <td>{r.rank}</td>
-                  <td className="l">{r.name ? <>{r.name.split('#')[0]}<span className="sub"> #{r.name.split('#')[1]}</span></> : '이름 없음'}</td>
-                  <td className="l">{NAME[r.tier]} {r.division ?? ''}</td><td>{r.lp.toLocaleString()}</td>
-                  <td>{r.games ? `${r.wins} (${pct(r.wins / r.games)})` : '-'}</td><td>{r.games}</td>
-                </tr>
-              ))}</tbody>
+            <table className="ranks">
+              <thead><tr><th className="c">순위</th><th className="l">소환사</th><th className="l">티어</th><th className="c key-col">LP</th><th>TOP4 비율</th><th className="c hot-col">게임 수</th></tr></thead>
+              <tbody>{rows.map((r) => {
+                const [name, tag] = (r.name ?? '이름 없음').split('#'), move = r.prev ? r.prev - r.rank : 0;
+                return (
+                  <tr key={r.rank}>
+                    <td className="c"><span className={`place-no p${r.rank}`}>{r.rank}</span>{move !== 0 && <small className={move > 0 ? 'up' : 'down'} aria-label={`${Math.abs(move)}계단 ${move > 0 ? '오름' : '내림'}`}>{move > 0 ? '▲' : '▼'}{Math.abs(move)}</small>}</td>
+                    <td className="l"><span className="player"><span className="avatar" aria-hidden="true">{r.icon === null ? name[0] : <img src={profileIcon(r.icon)} alt="" loading="lazy" />}</span><span><b>{name}</b>{tag && <span className="sub"> #{tag}</span>}</span></span></td>
+                    <td className="l"><span className="rank-tier"><img src={rankIcon(r.tier)} alt="" /><span className={`rt-${r.tier}`}>{NAME[r.tier]} {r.division ?? ''}</span></span></td>
+                    <td className="c key-col"><b>{r.lp.toLocaleString()}</b> LP</td>
+                    <td>{r.games ? <span className="bar" style={{ '--v': r.wins / r.games } as CSSProperties}>{pct(r.wins / r.games)}</span> : '-'}</td>
+                    <td className="c hot-col">{r.games}</td>
+                  </tr>
+                );
+              })}</tbody>
             </table>
           </div>
         </>

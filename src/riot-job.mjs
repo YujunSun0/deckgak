@@ -37,10 +37,19 @@ export async function collectMatches(sql, players, { max, until = Infinity }) {
 }
 
 export async function saveRanking(sql, players, limit = 300) {
-  const rows = [];
+  const rows = [], day = Math.floor(Date.now() / 86_400_000);
+  const old = new Map((await sql`select puuid, rank, name, icon from rankings where puuid is not null`).map((r) => [r.puuid, r]));
   for (const [i, p] of players.slice(0, limit).entries()) {
-    const a = await riot('asia', `/riot/account/v1/accounts/by-puuid/${p.puuid}`);
-    rows.push({ rank: i + 1, tier: p.tier, division: p.division, name: a?.gameName ? `${a.gameName}#${a.tagLine}` : null, lp: p.leaguePoints, wins: p.wins, games: p.wins + p.losses });
+    const o = old.get(p.puuid);
+    let { name = null, icon = null } = o ?? {};
+    // 이름과 프로필 그림은 잘 안 바뀌므로 처음 본 사람과 하루 1/7만 다시 묻는다.
+    if (!name || icon === null || (i + day) % 7 === 0) {
+      const a = await riot('asia', `/riot/account/v1/accounts/by-puuid/${p.puuid}`);
+      const s = await riot('kr', `/tft/summoner/v1/summoners/by-puuid/${p.puuid}`);
+      name = a?.gameName ? `${a.gameName}#${a.tagLine}` : name;
+      icon = s?.profileIconId ?? icon;
+    }
+    rows.push({ rank: i + 1, prev: o?.rank ?? null, puuid: p.puuid, icon, tier: p.tier, division: p.division, name, lp: p.leaguePoints, wins: p.wins, games: p.wins + p.losses });
   }
   if (!rows.length) return 0;
   await sql.begin(async (tx) => {

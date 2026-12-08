@@ -12,4 +12,7 @@ export type Kind = 'unit' | 'item' | 'trait' | 'augment';
 export const iconOf = (kind: Kind, name: string) => ({ unit: champ, item, trait, augment })[kind].get(name);
 export const kindOf = (name: string): Kind | null => (champ.has(name) ? 'unit' : item.has(name) ? 'item' : augment.has(name) ? 'augment' : trait.has(name) ? 'trait' : null);
 export const costOf = (name: string) => costs.get(name) ?? 0;
+// 랭크 티어 그림(라이엇 tft-regalia를 여백만 잘라 줄인 것)과 프로필 그림
+export const rankIcon = (tier: string) => `/rank/${tier}.png`;
+export const profileIcon = (id: number) => `${BASE}profileicon/${id}.png`;
 export { info };
