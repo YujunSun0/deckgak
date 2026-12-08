@@ -4,7 +4,7 @@
   --text: #edf0fa; --sub: #a3aecb; --key: #b6ee5a; --key-ink: #14210a; --if: #1a2340;
   --no: #ff8d80; --warn: #f0bd5f;
   --s: #ff6b5e; --a: #ffb24d; --b: #62b0ff; --c: #93a0bf;
-  --c1: #8f99ad; --c2: #35b36a; --c3: #4391ea; --c4: #c15ee2; --c5: #efb52e;
+  --c1: #8f99ad; --c2: #35b36a; --c3: #4391ea; --c4: #c15ee2; --c5: #efb52e; --c7: #f472b6;
 }
 * { box-sizing: border-box }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere }
@@ -81,14 +81,14 @@ footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bott
 .hex img { width: 66px; height: 74px; object-fit: cover; clip-path: inherit }
 .tier-more { background: var(--card); border: 1px solid var(--line); border-radius: 14px }
 .tier-more summary { padding: 14px 18px; color: var(--sub) }
-.dot1 { --dot: var(--c1) } .dot2 { --dot: var(--c2) } .dot3 { --dot: var(--c3) } .dot4 { --dot: var(--c4) } .dot5, .dot7 { --dot: var(--c5) }
+.dot1 { --dot: var(--c1) } .dot2 { --dot: var(--c2) } .dot3 { --dot: var(--c3) } .dot4 { --dot: var(--c4) } .dot5 { --dot: var(--c5) } .dot7 { --dot: var(--c7) }
 
 /* 그림 */
 .icons { display: flex; flex-wrap: wrap; gap: 6px }
 .icon-box { display: inline-flex; flex-direction: column; align-items: center; gap: 2px }
 .icon { display: block; border-radius: 8px; object-fit: cover; flex: none }
 .icon.unit { border: 2px solid var(--line) }
-.icon.cost1 { border-color: var(--c1) } .icon.cost2 { border-color: var(--c2) } .icon.cost3 { border-color: var(--c3) } .icon.cost4 { border-color: var(--c4) } .icon.cost5, .icon.cost7 { border-color: var(--c5) }
+.icon.cost1 { border-color: var(--c1) } .icon.cost2 { border-color: var(--c2) } .icon.cost3 { border-color: var(--c3) } .icon.cost4 { border-color: var(--c4) } .icon.cost5 { border-color: var(--c5) } .icon.cost7 { border-color: var(--c7) }
 .icon-name { font-size: .75rem; width: 64px; text-align: center; line-height: 1.25; color: var(--sub) }
 .named { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; font-size: .92rem; margin-right: 8px }
 .tag { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: .82rem }
@@ -241,3 +241,16 @@ td .icons { flex-wrap: nowrap }
   .best-row { grid-template-columns: auto 1fr }
   .best-row .icons { grid-column: 2 }
 }
+
+/* 패치노트 */
+.next-patch { display: flex; align-items: center; gap: 18px; padding: 16px 20px; margin: 4px 0 18px }
+.dday { flex: none; font: 400 2rem var(--display), sans-serif; color: var(--key) }
+.patch-sum { margin-top: 10px }
+.dir-up { color: var(--key) } .dir-down { color: var(--no) } .dir-mix { color: var(--warn) }
+.change { padding: 14px 16px }
+.change-head { display: flex; align-items: center; gap: 10px }
+.change-head strong { flex: 1; line-height: 1.3 }
+.change-head small { color: var(--sub); font-weight: 400 }
+.change-head > b { flex: none; font-size: .85rem }
+.change ul, .fixes { margin: 8px 0 0; padding-left: 18px; font-size: .92rem }
+.patch-src { margin-top: 28px }

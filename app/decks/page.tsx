@@ -1,7 +1,7 @@
 import { Filter, one, type Query } from '@/components/filter';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, isReroll, patchNow } from '@/lib/decks';
+import { allDecks, byNewest, byTier, isReroll, statPatch } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '덱 티어표' };
@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   return (
     <>
       <h1>덱 티어표 <small>{list.length}개</small></h1>
-      <p className="sub">패치 {patchNow()} 전적 기준 · 덱마다 100판 이상</p>
+      <p className="sub">패치 {await statPatch()} 전적 기준 · 덱마다 100판 이상</p>
       <div className="filters">
         <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['list', '최신 조건순']]} />
         <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['level', '리롤 외']]} />

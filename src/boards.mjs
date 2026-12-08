@@ -5,19 +5,23 @@ import { anchors } from './anchors.mjs';
 const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const terms = load('terms.json'), ids = load('ids.json');
 const champ = new Map(terms.champions.map((c) => [c.id, c]));
-const byName = new Map(terms.champions.map((c) => [c.name, c]));
+const byName = new Map(terms.champions.flatMap((c) => [[c.name, c], [c.label, c]]));
 const MIN = 8; // 이보다 적으면 "전적 부족"
 
 // 라이엇 ID를 한국어 이름으로 바꾼다. 모르는 아이템은 뺀다.
 export function readBoard(b) {
-  const star = new Map(), items = new Map();
+  const units = new Set(), star = new Map(), items = new Map();
   for (const [id, s, its] of b.units) {
-    const name = champ.get(id)?.name;
-    if (!name || name === '티버') continue; // 티버는 소환물
-    star.set(name, Math.max(star.get(name) ?? 0, s));
-    items.set(name, [...(items.get(name) ?? []), ...its.map((i) => ids.items[i]).filter(Boolean)]);
+    const c = champ.get(id);
+    if (!c) continue;
+    units.add(c.label);
+    // 영상이 그냥 "아칼리"라고 한 덱도 찾을 수 있게 두 이름으로 기록한다.
+    for (const name of new Set([c.label, c.name])) {
+      star.set(name, Math.max(star.get(name) ?? 0, s));
+      items.set(name, [...(items.get(name) ?? []), ...its.map((i) => ids.items[i]).filter(Boolean)]);
+    }
   }
-  return { level: b.level, place: b.place, units: [...star.keys()], star, items, traits: new Map(b.traits.map(([id, n]) => [ids.traits[id] ?? id, n])) };
+  return { level: b.level, place: b.place, units: [...units], star, items, traits: new Map(b.traits.map(([id, n]) => [ids.traits[id] ?? id, n])) };
 }
 
 export function createMatcher(games) {

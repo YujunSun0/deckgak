@@ -22,6 +22,7 @@ const get = (key, list) => {
 const WORD = { scaleAP: '주문력', scaleAD: '공격력', scaleHealth: '체력', scaleArmor: '방어력', scaleMR: '마법 저항력', scaleAS: '공격 속도', scaleDA: '피해 증폭', scaleCrit: '치명타', scaleCritMult: '치명타 피해', scaleSV: '모든 피해 흡혈', scaleDR: '내구력', TFTManaRegen: '마나 재생', scaleMana: '마나', Star: '성', Mana: '마나', goldCoins: '골드', set14AmpIcon: '' };
 const unknown = new Set();
 const clean = (s) => (s ?? '')
+  .replace(/증가\?/g, '증가')
   .replace(/(%i:\w+%)(?=%i:)/g, '$1·')
   .replace(/%i:(\w+)%/g, (_, k) => { if (!(k in WORD)) unknown.add(k); return WORD[k] ?? ''; })
   .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '').replace(/ ?\([^()\n]*\?[^()\n]*\)/g, '')
@@ -34,16 +35,16 @@ const info = JSON.parse(await readFile('data/info.json', 'utf8'));
 const { champions: ours } = JSON.parse(await readFile('data/terms.json', 'utf8'));
 const traits = get('traitsRefs', 'traits'), traitName = new Map(traits.map((t) => [t.key, t.name]));
 const champs = new Map(get('championRefs', 'champions').map((c) => [c.ingameKey, c]));
-const out = { champions: {}, traits: {}, items: {} };
-for (const { id, name } of ours) {
+const out = { at: new Date().toISOString(), champions: {}, traits: {}, items: {} };
+for (const { id, name, label } of ours) {
   const c = champs.get(id);
   if (!c) { console.warn('없음:', name); continue; }
-  // 아칼리처럼 이름이 같은 챔피언이 둘이면 둘 다 넣는다.
-  (out.champions[name] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null });
+  // 아칼리처럼 이름이 같은 챔피언은 따로 넣고, 그냥 "아칼리"에는 둘 다 넣는다.
+  for (const key of new Set([name, label])) (out.champions[key] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null });
 }
 for (const t of traits) out.traits[t.name] = { text: clean(t.desc), steps: t.styles.map((s) => [s.min, clean(t.stats[s.min]).replace(/^\(\d+[^)]*\)\s*/, '')]) };
 const known = new Set(info.items.map((i) => i.name));
 for (const i of get('itemRefs', 'items')) if (known.has(i.name) && !out.items[i.name]) out.items[i.name] = { text: clean(i.desc), stat: clean(i.fromDesc).replace(/\n/g, ' · ') };
 if (unknown.size) console.warn('뜻을 모르는 기호:', [...unknown].join(', '));
 await writeFile('data/details.json', JSON.stringify(out));
-console.log(Object.entries(out).map(([k, v]) => `${k} ${Object.keys(v).length}`).join(', '));
+console.log(Object.entries(out).slice(1).map(([k, v]) => `${k} ${Object.keys(v).length}`).join(', '));

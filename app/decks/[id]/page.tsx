@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
 import { synergies } from '@/lib/details';
 import { iconOf } from '@/lib/info';
-import { ago, allDecks, BAND, num, patchNow, pct, watchUrl, when, type Detail, type Source } from '@/lib/decks';
+import { ago, allDecks, BAND, num, pct, statPatch, watchUrl, when, type Detail, type Source } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string }> };
@@ -54,7 +54,7 @@ export default async function Page({ params }: Props) {
             <div><dt>1등</dt><dd>{pct(s.win)}</dd></div>
             <div><dt>표본</dt><dd>{s.games.toLocaleString()}판</dd></div>
           </dl>
-          <p className="sub">패치 {patchNow()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
+          <p className="sub">패치 {await statPatch()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
         </div>
       )}
 

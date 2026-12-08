@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Filter, one, type Query } from '@/components/filter';
 import { Icon, Tier } from '@/components/ui';
 import { db } from '@/lib/db';
-import { allDecks, BAND, byTier, num, patchNow, pct, when } from '@/lib/decks';
+import { allDecks, BAND, byTier, num, pct, statPatch, when } from '@/lib/decks';
 import type { Kind } from '@/lib/info';
 import { recentWins } from '@/lib/wins';
 
@@ -16,8 +16,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const q = await searchParams, sql = db();
   const kind = KINDS[one(q.kind)] ? one(q.kind) : 'unit';
   const general = ['unit', 'item', 'trait'].includes(kind);
+  const latest = await statPatch();
   const patches = (await sql`select distinct patch from stats order by patch desc`).map((r) => r.patch as string);
-  const patch = patches.includes(one(q.patch)) ? one(q.patch) : patchNow();
+  const patch = patches.includes(one(q.patch)) ? one(q.patch) : await statPatch();
   const band = one(q.band) === 'd' ? 'DIAMOND+' : 'MASTER+';
   const [total] = await sql`select * from stats where patch = ${patch} and band = ${band} and kind = 'total'`;
   const rows = general ? ((await sql`select * from stats where patch = ${patch} and band = ${band} and kind = ${kind} and games >= 10 order by (games < 100), avg_place`) as unknown as Row[]) : [];
@@ -29,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <div className="filters">
         <Filter path="/stats" q={q} name="kind" label="종류" options={Object.entries(KINDS).map(([k, v]) => [k === 'unit' ? '' : k, v])} />
         {general && <Filter path="/stats" q={q} name="band" label="구간" options={[['', '마스터 이상'], ['d', '다이아 이상']]} />}
-        {general && patches.length > 1 && <Filter path="/stats" q={q} name="patch" label="패치" options={patches.map((p) => [p === patchNow() ? '' : p, p])} />}
+        {general && patches.length > 1 && <Filter path="/stats" q={q} name="patch" label="패치" options={patches.map((p) => [p === latest ? '' : p, p])} />}
       </div>
       {general && total && <p className="sub">패치 {patch} · {BAND[band]} 유저가 참여한 {Number(total.extra.games).toLocaleString()}게임 · {when(total.calculated_at)} 집계 · 100판 미만은 흐리게 표시{kind === 'trait' ? ' · 숫자는 시너지에 속한 기물 수' : ''}</p>}
       {general && (rows.length && total ? (

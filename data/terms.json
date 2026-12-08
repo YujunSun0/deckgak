@@ -4,471 +4,565 @@
   {
    "id": "DA_19_Ahri",
    "name": "아리",
+   "label": "아리",
    "cost": 4
   },
   {
    "id": "DA_Akali_TrueDamage19",
    "name": "아칼리",
+   "label": "True Damage 아칼리",
    "cost": 5
   },
   {
    "id": "DA_AkaliKDA19",
    "name": "아칼리",
+   "label": "K/DA 아칼리",
    "cost": 5
   },
   {
    "id": "DA_Alistar19",
    "name": "알리스타",
+   "label": "알리스타",
    "cost": 4
   },
   {
    "id": "DA_Alune19",
    "name": "알룬",
+   "label": "알룬",
    "cost": 4
   },
   {
    "id": "DA_Amumu19",
    "name": "아무무",
+   "label": "아무무",
    "cost": 3
   },
   {
    "id": "DA_Annie19",
    "name": "애니",
+   "label": "애니",
    "cost": 2
   },
   {
    "id": "DA_Aphelios19",
    "name": "아펠리오스",
+   "label": "아펠리오스",
    "cost": 5
   },
   {
    "id": "DA_Ashe19",
    "name": "애쉬",
+   "label": "애쉬",
    "cost": 2
   },
   {
    "id": "DA_Aurora19",
    "name": "오로라",
+   "label": "오로라",
    "cost": 4
   },
   {
    "id": "DA_Bard19",
    "name": "바드",
+   "label": "바드",
    "cost": 3
   },
   {
    "id": "DA_BaronNashor19",
    "name": "내셔 남작",
-   "cost": 5
+   "label": "내셔 남작",
+   "cost": 7
   },
   {
    "id": "DA_Braum19",
    "name": "브라움",
+   "label": "브라움",
    "cost": 3
   },
   {
    "id": "DA_Briar19",
    "name": "브라이어",
+   "label": "브라이어",
    "cost": 3
   },
   {
    "id": "DA_Camille19",
    "name": "카밀",
+   "label": "카밀",
    "cost": 2
   },
   {
    "id": "DA_Draven19",
    "name": "드레이븐",
+   "label": "드레이븐",
    "cost": 3
   },
   {
    "id": "DA_DrMundo19",
    "name": "문도 박사",
+   "label": "문도 박사",
    "cost": 5
   },
   {
    "id": "DA_Ekko19",
    "name": "에코",
+   "label": "에코",
    "cost": 3
   },
   {
    "id": "DA_Elise19",
    "name": "엘리스",
+   "label": "엘리스",
    "cost": 1
   },
   {
    "id": "DA_Evelynn19",
    "name": "이블린",
+   "label": "이블린",
    "cost": 3
   },
   {
    "id": "DA_Ezreal19",
    "name": "이즈리얼",
+   "label": "이즈리얼",
    "cost": 2
   },
   {
    "id": "DA_Galio19",
    "name": "갈리오",
+   "label": "갈리오",
    "cost": 3
   },
   {
    "id": "DA_Garen19",
    "name": "가렌",
+   "label": "가렌",
    "cost": 4
   },
   {
    "id": "DA_Gnar19",
    "name": "나르",
+   "label": "나르",
    "cost": 1
   },
   {
    "id": "DA_Gragas19",
    "name": "그라가스",
+   "label": "그라가스",
    "cost": 2
   },
   {
    "id": "DA_Graves19",
    "name": "그레이브즈",
+   "label": "그레이브즈",
    "cost": 4
   },
   {
    "id": "DA_Gwen19",
    "name": "그웬",
+   "label": "그웬",
    "cost": 5
   },
   {
    "id": "DA_Illaoi19",
    "name": "일라오이",
+   "label": "일라오이",
    "cost": 2
   },
   {
    "id": "DA_Janna19",
    "name": "잔나",
+   "label": "잔나",
    "cost": 5
   },
   {
    "id": "DA_Jax19",
    "name": "잭스",
+   "label": "잭스",
    "cost": 2
   },
   {
    "id": "DA_Jhin19",
    "name": "진",
+   "label": "진",
    "cost": 4
   },
   {
    "id": "DA_Jinx19",
    "name": "징크스",
+   "label": "징크스",
    "cost": 4
   },
   {
    "id": "DA_Kaisa19",
    "name": "카이사",
+   "label": "카이사",
    "cost": 3
   },
   {
    "id": "DA_Karthus19",
    "name": "카서스",
+   "label": "카서스",
    "cost": 2
   },
   {
    "id": "DA_Katarina19",
    "name": "카타리나",
+   "label": "카타리나",
    "cost": 1
   },
   {
    "id": "DA_Kayle19",
    "name": "케일",
+   "label": "케일",
    "cost": 4
   },
   {
    "id": "DA_Kayn19",
    "name": "케인",
+   "label": "케인",
    "cost": 1
   },
   {
    "id": "DA_Kennen19",
    "name": "케넨",
+   "label": "케넨",
    "cost": 1
   },
   {
    "id": "DA_Kobuko19",
    "name": "코부코",
+   "label": "코부코",
    "cost": 1
   },
   {
    "id": "DA_KSante19",
    "name": "크산테",
+   "label": "크산테",
    "cost": 3
   },
   {
    "id": "DA_LeeSin19",
    "name": "리 신",
+   "label": "리 신",
    "cost": 5
   },
   {
    "id": "DA_Leona19",
    "name": "레오나",
+   "label": "레오나",
    "cost": 4
   },
   {
    "id": "DA_Lillia19",
    "name": "릴리아",
+   "label": "릴리아",
    "cost": 1
   },
   {
    "id": "DA_Locke19",
    "name": "로크",
+   "label": "로크",
    "cost": 4
   },
   {
    "id": "DA_Lucian19",
    "name": "루시안",
+   "label": "루시안",
    "cost": 2
   },
   {
    "id": "DA_Lulu19",
    "name": "룰루",
+   "label": "룰루",
    "cost": 2
   },
   {
    "id": "DA_Lux19",
    "name": "럭스",
+   "label": "럭스",
    "cost": 2
   },
   {
    "id": "DA_Malzahar19",
    "name": "말자하",
+   "label": "말자하",
    "cost": 3
   },
   {
    "id": "DA_Mel19",
    "name": "멜",
+   "label": "멜",
    "cost": 4
   },
   {
    "id": "DA_MissFortune19",
    "name": "미스 포츈",
+   "label": "미스 포츈",
    "cost": 5
   },
   {
    "id": "DA_Mordekaiser19",
    "name": "모데카이저",
+   "label": "모데카이저",
    "cost": 5
   },
   {
    "id": "DA_Nasus19",
    "name": "나서스",
+   "label": "나서스",
    "cost": 2
   },
   {
    "id": "DA_Neeko19",
    "name": "니코",
+   "label": "니코",
    "cost": 1
   },
   {
    "id": "DA_Nidalee19",
    "name": "니달리",
+   "label": "니달리",
    "cost": 5
   },
   {
    "id": "DA_Nunu19",
    "name": "누누와 윌럼프",
+   "label": "누누와 윌럼프",
    "cost": 5
   },
   {
    "id": "DA_Olaf19",
    "name": "올라프",
+   "label": "올라프",
    "cost": 1
   },
   {
    "id": "DA_Pyke19",
    "name": "파이크",
+   "label": "파이크",
    "cost": 5
   },
   {
    "id": "DA_Qiyana19",
    "name": "키아나",
+   "label": "키아나",
    "cost": 2
   },
   {
    "id": "DA_Rakan19",
    "name": "라칸",
-   "cost": 5
+   "label": "라칸",
+   "cost": 7
   },
   {
    "id": "DA_Rell19",
    "name": "렐",
+   "label": "렐",
    "cost": 5
   },
   {
    "id": "DA_RenataGlasc19",
    "name": "레나타 글라스크",
+   "label": "레나타 글라스크",
    "cost": 2
   },
   {
    "id": "DA_Renekton19",
    "name": "레넥톤",
+   "label": "레넥톤",
    "cost": 2
   },
   {
    "id": "DA_Samira19",
    "name": "사미라",
+   "label": "사미라",
    "cost": 2
   },
   {
    "id": "DA_Senna19",
    "name": "세나",
+   "label": "세나",
    "cost": 3
   },
   {
    "id": "DA_Seraphine19_Indie",
    "name": "세라핀",
+   "label": "세라핀",
    "cost": 2
   },
   {
    "id": "DA_Sett19",
    "name": "세트",
+   "label": "세트",
    "cost": 1
   },
   {
    "id": "DA_Shyvana19",
    "name": "쉬바나",
+   "label": "쉬바나",
    "cost": 4
   },
   {
    "id": "DA_Smeech19",
    "name": "스미치",
-   "cost": 5
+   "label": "스미치",
+   "cost": 7
   },
   {
    "id": "DA_Sona19",
    "name": "소나",
-   "cost": 5
+   "label": "소나",
+   "cost": 7
   },
   {
    "id": "DA_Swain19",
    "name": "스웨인",
+   "label": "스웨인",
    "cost": 3
   },
   {
    "id": "DA_Syndra19",
    "name": "신드라",
+   "label": "신드라",
    "cost": 3
   },
   {
    "id": "DA_Taliyah19",
    "name": "탈리야",
+   "label": "탈리야",
    "cost": 5
   },
   {
    "id": "DA_Taric19",
    "name": "타릭",
+   "label": "타릭",
    "cost": 1
   },
   {
    "id": "DA_Teemo19",
    "name": "티모",
+   "label": "티모",
    "cost": 5
   },
   {
    "id": "DA_Thresh19",
    "name": "쓰레쉬",
+   "label": "쓰레쉬",
    "cost": 4
   },
   {
    "id": "DA_Tibbers19",
    "name": "티버",
+   "label": "티버",
    "cost": 3
   },
   {
    "id": "DA_Tristana19",
    "name": "트리스타나",
+   "label": "트리스타나",
    "cost": 2
   },
   {
    "id": "DA_TwistedFate19",
    "name": "트위스티드 페이트",
+   "label": "트위스티드 페이트",
    "cost": 5
   },
   {
    "id": "DA_Varus19",
    "name": "바루스",
+   "label": "바루스",
    "cost": 1
   },
   {
    "id": "DA_Vayne19",
    "name": "베인",
+   "label": "베인",
    "cost": 4
   },
   {
    "id": "DA_Vi19",
    "name": "바이",
+   "label": "바이",
    "cost": 5
   },
   {
    "id": "DA_Viego19",
    "name": "비에고",
+   "label": "비에고",
    "cost": 3
   },
   {
    "id": "DA_Vladimir19",
    "name": "블라디미르",
+   "label": "블라디미르",
    "cost": 5
   },
   {
    "id": "DA_Wukong19",
    "name": "오공",
+   "label": "오공",
    "cost": 4
   },
   {
    "id": "DA_Xayah19",
    "name": "자야",
+   "label": "자야",
    "cost": 4
   },
   {
    "id": "DA_Yasuo19",
    "name": "야스오",
+   "label": "야스오",
    "cost": 4
   },
   {
    "id": "DA_Yone19",
    "name": "요네",
+   "label": "요네",
    "cost": 4
   },
   {
    "id": "DA_Yorick19",
    "name": "요릭",
+   "label": "요릭",
    "cost": 4
   },
   {
    "id": "DA_Yunara19",
    "name": "유나라",
+   "label": "유나라",
    "cost": 1
   },
   {
    "id": "DA_Yuumi19",
    "name": "유미",
+   "label": "유미",
    "cost": 4
   },
   {
    "id": "DA_Zac19",
    "name": "자크",
+   "label": "자크",
    "cost": 4
   },
   {
    "id": "DA_Zeri19",
    "name": "제리",
+   "label": "제리",
    "cost": 5
   },
   {
    "id": "DA_Ziggs19",
    "name": "직스",
+   "label": "직스",
    "cost": 1
   },
   {
    "id": "DA_Zoe19",
    "name": "조이",
+   "label": "조이",
    "cost": 1
   }
  ],

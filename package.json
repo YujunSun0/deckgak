@@ -17,6 +17,7 @@
     "test:db": "node --env-file=.env --test \"test/*.db.mjs\"",
     "riot": "node --env-file-if-exists=.env scripts/riot.mjs",
     "save": "node --env-file=.env scripts/save-results.mjs",
+    "verify": "node scripts/verify.mjs",
     "daily": "node --env-file-if-exists=.env scripts/daily.mjs"
   },
   "dependencies": {

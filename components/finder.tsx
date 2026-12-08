@@ -16,7 +16,7 @@ type Source = {
 };
 export type FinderDeck = { id: string; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
 type Hit = { deck: FinderDeck; route: Route; source: Source; fit: number; met: string[]; partly: string[]; missing: string[]; unknown: string[] };
-type Props = { decks: FinderDeck[]; recipes: Record<string, string[]>; patch: string; terms: Terms; parts: Pick[]; made: Pick[]; champions: Pick[]; initial: string };
+type Props = { decks: FinderDeck[]; recipes: Record<string, string[]>; patch: string; terms: Terms; parts: Pick[]; made: Pick[]; champions: Pick[]; generic: Pick[]; initial: string };
 type Recognition = {
   lang: string; interimResults: boolean; start(): void; abort(): void;
   onresult: (e: { results: { [i: number]: { [i: number]: { transcript: string } } } }) => void;
@@ -36,7 +36,7 @@ const count = (a: string[], x: string) => a.filter((y) => y === x).length;
 const TierMark = ({ t }: { t: string | null }) => <span className={`tier tier-${t ?? 'none'}`} role="img" aria-label={t ? `${t} 티어` : '티어 없음'}>{t ?? '–'}</span>;
 const Check = ({ list, cls, mark, word }: { list: string[]; cls: string; mark: string; word: string }) => <>{list.map((x, i) => <li key={i} className={cls}><span className="mark" role="img" aria-label={word}>{mark}</span><span>{x}</span></li>)}</>;
 
-export function Finder({ decks, recipes, patch, terms, parts, made, champions, initial }: Props) {
+export function Finder({ decks, recipes, patch, terms, parts, made, champions, generic, initial }: Props) {
   const parse = useMemo(() => createParser(terms), [terms]);
   const [s, setS] = useState<Situation>(() => ({ ...parse(initial), unknown: [] }));
   const [text, setText] = useState('');
@@ -47,8 +47,8 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, i
   const rec = useRef<Recognition | null>(null);
   const heard = useRef<(t: string) => void>(() => {});
 
-  const icons = useMemo(() => new Map([...parts, ...made, ...champions].map((p) => [p.name, p])), [parts, made, champions]);
-  const unitNames = useMemo(() => new Set(champions.map((c) => c.name)), [champions]);
+  const icons = useMemo(() => new Map([...parts, ...made, ...champions, ...generic].map((p) => [p.name, p])), [parts, made, champions, generic]);
+  const unitNames = useMemo(() => new Set([...champions, ...generic].map((c) => c.name)), [champions, generic]);
   const hits = useMemo(() => recommend(s, decks, { recipes, patch }) as unknown as Hit[], [s, decks, recipes, patch]);
   const picked = s.items.length + s.units.length > 0;
   const suggest = useMemo(() => {
@@ -162,7 +162,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, i
             <button type="button" aria-pressed={tab === 'unit'} onClick={() => setTab('unit')}>챔피언</button>
             <button type="button" aria-pressed={tab === 'made'} onClick={() => setTab('made')}>완성템</button>
           </div>
-          {tab === 'unit' && <div className="costs" role="group" aria-label="코스트">{[1, 2, 3, 4, 5].map((c) => <button type="button" key={c} className={`cost-dot dot${c}`} aria-pressed={cost === c} aria-label={`${c}코스트만`} onClick={() => setCost(cost === c ? 0 : c)}>{c}</button>)}</div>}
+          {tab === 'unit' && <div className="costs" role="group" aria-label="코스트">{[1, 2, 3, 4, 5, 7].map((c) => <button type="button" key={c} className={`cost-dot dot${c}`} aria-pressed={cost === c} aria-label={`${c}코스트만`} onClick={() => setCost(cost === c ? 0 : c)}>{c}</button>)}</div>}
         </div>
         <div className="pick-scroll">{tab === 'made' ? grid(made, 'item') : grid(champions.filter((c) => !cost || c.cost === cost), 'unit')}</div>
         <label className="stage">지금 스테이지 <select value={s.stage ?? ''} onChange={(e) => { const v = e.target.value; setS((o) => ({ ...o, stage: v || null })); }}><option value="">안 고름</option>{(s.stage && !STAGES.includes(s.stage) ? [s.stage, ...STAGES] : STAGES).map((x) => <option key={x}>{x}</option>)}</select></label>

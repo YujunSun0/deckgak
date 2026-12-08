@@ -1,5 +1,5 @@
 // 매일 하는 일: 전적 모으기, 랭킹 갱신, 통계와 티어 계산
-import { currentPatch, patchAt, patchStart } from './patch.mjs';
+import { currentPatch, patchAt, patchList, patchStart } from './patch.mjs';
 import { ladder, riot } from './riot.mjs';
 import { generalStats, rankDecks } from './stats.mjs';
 
@@ -49,7 +49,12 @@ export async function saveRanking(sql, players, limit = 300) {
   return rows.length;
 }
 
-export async function calculate(sql, patch = currentPatch()) {
+// 패치 직후에는 전적이 적어 티어가 모두 사라지므로, 게임이 쌓일 때까지 앞 패치로 계산한다.
+export const MIN_MATCHES = 300;
+export const pickPatch = (counts, list = patchList()) => list.findLast((p) => (counts.get(p) ?? 0) >= MIN_MATCHES) ?? currentPatch();
+
+export async function calculate(sql) {
+  const patch = pickPatch(new Map((await sql`select patch, count(*)::int n from matches group by 1`).map((r) => [r.patch, r.n])));
   const games = await sql`select id, band, boards from matches where patch = ${patch}`;
   if (!games.length) return { games: 0 };
   const src = await sql`select d.id, d.name, d.carry, s.detail from decks d join deck_sources s on s.deck_id = d.id where d.status <> 'rejected' and s.status <> 'rejected' order by d.id, s.id`;

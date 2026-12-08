@@ -1,8 +1,10 @@
 import type { Tip } from '@/components/tips';
 import recipes from '@/data/recipes.json';
+import terms from '@/data/terms.json';
 import { db } from '@/lib/db';
-import { allDecks, byTier, patchNow } from '@/lib/decks';
+import { allDecks, byTier, statPatch } from '@/lib/decks';
 import { details } from '@/lib/details';
+import { sameUnit } from '@/src/names.mjs';
 import { costOf, iconOf, info } from '@/lib/info';
 
 export const dynamic = 'force-dynamic';
@@ -10,20 +12,20 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const [decks, stats] = await Promise.all([
     allDecks(),
-    db()`select name, games, avg_place, extra from stats where patch = ${patchNow()} and band = 'DIAMOND+' and kind = 'unit'`,
+    db()`select name, games, avg_place, extra from stats where patch = ${await statPatch()} and band = 'DIAMOND+' and kind = 'unit'`,
   ]);
   const stat = new Map(stats.map((s) => [s.name as string, s]));
   const live = decks.filter((d) => d.status === 'approved').sort(byTier);
   const made = recipes as Record<string, string[]>;
   const out: Record<string, Tip> = {};
-  for (const { name } of info.champions) {
+  for (const name of new Set(terms.champions.flatMap((c) => [c.label, c.name]))) {
     const s = stat.get(name);
     out[`unit:${name}`] = {
       icon: iconOf('unit', name), cost: costOf(name),
       skills: (details.champions[name] ?? []).map((k) => ({ ...k, traits: k.traits.map((t) => ({ name: t, icon: iconOf('trait', t) })) })),
       items: ((s?.extra?.top ?? []) as { name: string }[]).map((t) => ({ name: t.name, icon: iconOf('item', t.name) })),
       stat: s && s.games >= 100 ? `평균 ${s.avg_place.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null,
-      decks: [...live.filter((d) => d.carry === name), ...live.filter((d) => d.carry !== name && d.final?.core.includes(name))].slice(0, 3).map((d) => ({ id: d.id, name: d.name, tier: d.stat?.tier ?? null })),
+      decks: [...live.filter((d) => sameUnit(d.carry ?? '', name)), ...live.filter((d) => !sameUnit(d.carry ?? '', name) && d.final?.core.includes(name))].slice(0, 3).map((d) => ({ id: d.id, name: d.name, tier: d.stat?.tier ?? null })),
     };
   }
   for (const { name } of info.items) {

@@ -1,9 +1,12 @@
 import info from '@/data/info.json';
+import terms from '@/data/terms.json';
 
 const BASE = `https://ddragon.leagueoflegends.com/cdn/${info.version}/img/`;
 const map = (a: { name: string; icon: string }[]) => new Map(a.map((x) => [x.name, BASE + x.icon]));
 const champ = map(info.champions), item = map(info.items), trait = map(info.traits), augment = map(info.augments);
 const costs = new Map(info.champions.map((c) => [c.name, c.cost]));
+// 영상은 두 아칼리를 구분하지 않고 "아칼리"라고 부르기도 한다.
+for (const { name, label } of terms.champions) if (name !== label && !champ.has(name)) { champ.set(name, champ.get(label)!); costs.set(name, costs.get(label)!); }
 
 export type Kind = 'unit' | 'item' | 'trait' | 'augment';
 export const iconOf = (kind: Kind, name: string) => ({ unit: champ, item, trait, augment })[kind].get(name);

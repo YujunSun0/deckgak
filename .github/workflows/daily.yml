@@ -35,3 +35,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }} # 개인 키를 받으면 등록한다. 없으면 모아둔 전적으로 계산만 한다.
+      - name: 게임 정보를 공식 자료와 대조
+        if: ${{ !cancelled() }}
+        run: node scripts/verify.mjs

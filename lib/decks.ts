@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { currentPatch } from '@/src/patch.mjs';
+import { currentPatch, patchList } from '@/src/patch.mjs';
 import { db } from './db';
 
 export type Cond = { type: string; names: string[]; text: string };
@@ -24,16 +24,21 @@ export type Deck = {
 
 const DAY = 86_400_000;
 export const patchNow = (): string => currentPatch() ?? '';
+// 통계가 계산된 가장 최근 패치. 새 패치 직후에는 지금 패치와 다를 수 있다.
+export const statPatch = cache(async (): Promise<string> => {
+  const have = new Set((await db()`select distinct patch from stats`).map((r) => r.patch as string));
+  return patchList().findLast((p) => have.has(p)) ?? patchNow();
+});
 export const isReroll = (d: { name: string; play_style: string | null }) => /리롤/.test(`${d.name} ${d.play_style ?? ''}`);
 
 // 승인된 덱 전체. 만료된 덱도 티어 정보는 남으므로 함께 읽는다.
 export const allDecks = cache(async (): Promise<Deck[]> => {
-  const sql = db(), patch = patchNow(), now = Date.now();
+  const sql = db(), patch = patchNow(), stat = await statPatch(), now = Date.now();
   const [rows, stats] = await Promise.all([
     sql`select d.id deck_id, d.name, d.carry, d.play_style, d.status, d.final_board, s.id, s.detail, v.id video_id, v.title, v.published_at, v.patch, c.id channel_id, c.name channel
       from decks d join deck_sources s on s.deck_id = d.id join videos v on v.id = s.video_id join channels c on c.id = v.channel_id
       where d.status in ('approved', 'expired') and s.status = 'approved' order by d.id, v.published_at desc`,
-    sql`select * from deck_stats where patch = ${patch}`,
+    sql`select * from deck_stats where patch = ${stat}`,
   ]);
   const byDeck = new Map(stats.map((s) => [s.deck_id as string, s as unknown as Stat]));
   const decks = new Map<string, Deck>();

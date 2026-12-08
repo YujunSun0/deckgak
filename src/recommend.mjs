@@ -1,4 +1,6 @@
 // F-04 상황별 추천. 규칙으로만 계산하고 LLM을 쓰지 않는다.
+import { sameUnit } from './names.mjs';
+
 const DAY = 86_400_000;
 export const MIN_FIT = 0.4;
 const AP = ['쓸데없이 큰 지팡이', '여신의 눈물'], AD = ['B.F. 대검', '곡궁'], TANK = ['쇠사슬 조끼', '음전자 망토', '거인의 허리띠'];
@@ -34,7 +36,7 @@ function test(c, s, recipes) {
   if (c.type === '기물' && c.names.length) {
     const need2 = /2성/.test(c.text), need3 = /3성/.test(c.text);
     const hits = c.names.map((n) => {
-      const u = s.units.find((x) => x.name === n);
+      const u = s.units.find((x) => sameUnit(x.name, n));
       if (!u) return 0;
       const star = u.star ?? (u.count >= 9 ? 3 : u.count >= 3 ? 2 : 1);
       return need3 ? (star >= 3 ? 1 : 0.4) : need2 ? (star >= 2 ? 1 : 0.6) : 1;
@@ -81,7 +83,7 @@ export function fitRoute(s, route, detail, deckUnits, recipes) {
   }
   if (s.units.length) {
     unit = avg(of(['기물']));
-    if (unit === null) unit = s.units.filter((u) => deckUnits.has(u.name)).length / s.units.length;
+    if (unit === null) unit = s.units.filter((u) => [...deckUnits].some((n) => sameUnit(n, u.name))).length / s.units.length;
   }
   const parts = [[0.45, item], [0.35, unit], [0.2, stageFit(s.stage, route, detail)]].filter((x) => x[1] !== null);
   const weight = parts.reduce((a, x) => a + x[0], 0);

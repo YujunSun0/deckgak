@@ -5,9 +5,12 @@ const version = (await get('https://ddragon.leagueoflegends.com/api/versions.jso
 const load = async (k) => Object.values((await get(`https://ddragon.leagueoflegends.com/cdn/${version}/data/ko_KR/tft-${k}.json`)).data);
 const names = (a) => [...new Set(a.map((x) => x.name?.trim()).filter(Boolean))];
 const champs = await load('champion');
+// 이름이 같은 다른 챔피언은 화면과 통계에서 따로 부른다.
+const LABEL = { DA_AkaliKDA19: 'K/DA 아칼리', DA_Akali_TrueDamage19: 'True Damage 아칼리' };
+const label = (c) => LABEL[c.id] ?? c.name;
 const terms = {
   version,
-  champions: champs.map((c) => ({ id: c.id, name: c.name, cost: c.tier })),
+  champions: champs.map((c) => ({ id: c.id, name: c.name, label: label(c), cost: c.cost })),
   traits: names(await load('trait')),
   items: names(await load('item')),
   augments: names(await load('augments')),
@@ -22,7 +25,7 @@ const uniq = (a) => [...new Map(a.filter((x) => x.name?.trim()).map((x) => [x.na
 const img = (x) => `${x.image.group}/${x.image.icon ?? x.image.full}`;
 const info = {
   version,
-  champions: uniq(champs).filter((c) => c.name !== '티버').map((c) => ({ name: c.name, cost: c.tier, icon: img(c) })),
+  champions: champs.map((c) => ({ name: label(c), cost: c.cost, icon: img(c) })), // tier는 등급이고 cost가 가격이다
   items: uniq(await load('item')).map((x) => ({ name: x.name.trim(), icon: img(x) })),
   traits: uniq(await load('trait')).map((x) => ({ name: x.name.trim(), icon: img(x) })),
   augments: uniq(await load('augments')).map((x) => ({ name: x.name.trim(), icon: img(x), text: (x.description ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() })),
