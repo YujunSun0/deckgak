@@ -31,7 +31,8 @@ const EXAMPLES = ['구인수, 카이사 2장', '대검, 조끼, 눈물', '니코
 const unitText = (u: Situation['units'][number]) => `${u.name}${u.count && u.count > 1 ? ` ${u.count}장` : ''}${u.star ? ` ${u.star}성` : ''}`;
 const toText = (s: Situation) => [...s.items, ...s.units.map(unitText), ...(s.stage ? [s.stage] : [])].join(', ');
 const sec = (t: string) => (/^\d+(:\d{1,2}){1,2}$/.test(t) ? t.split(':').reduce((a, n) => a * 60 + Number(n), 0) : 0);
-const fitWord = (f: number) => (f >= 0.8 ? '잘 맞음' : f >= 0.6 ? '꽤 맞음' : '조금 맞음');
+// 부족한 조건(✕)이 있으면 점수가 높아도 몇 개 부족한지 알려준다.
+const fitWord = (h: Hit) => (h.missing.length ? `조건 ${h.missing.length}개 부족` : h.fit >= 0.8 ? '딱 이 각' : h.fit >= 0.6 ? '노려볼 각' : '애매한 각');
 const count = (a: string[], x: string) => a.filter((y) => y === x).length;
 
 const TierMark = ({ t }: { t: string | null }) => <span className={`tier tier-${t ?? 'none'}`} role="img" aria-label={t ? `${t} 티어` : '티어 없음'}>{t ?? '–'}</span>;
@@ -191,7 +192,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
           const core = h.source.detail.core_items[0], stops = h.deck.sources.flatMap((x) => x.detail.stop_conditions.map((c) => c.text));
           return (
             <Press key={h.deck.id} href={`/decks/${h.deck.id}`} className={`card hit${i ? '' : ' first'}`}>
-              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`} scroll={false}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 ? ' good' : ''}`}>{fitWord(h.fit)}</span></div>
+              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`} scroll={false}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 && !h.missing.length ? ' good' : ''}`}>{fitWord(h)}</span></div>
               {h.deck.units.length > 0 && line(h.deck.units)}
               {core && <div className="core"><span>{core.champion} 템</span>{core.items.slice(0, 4).map((n, k) => face(n, 'item', k))}</div>}
               <ul className="checks">
