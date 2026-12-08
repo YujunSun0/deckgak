@@ -105,8 +105,6 @@ export function headline(d: Deck): Route | null {
   const n = (r: Route) => Math.min(3, r.all_of.reduce((a, c) => a + c.names.length, 0));
   return d.sources.flatMap((s) => s.detail.go_routes).sort((a, b) => n(b) - n(a))[0] ?? null;
 }
-const toSec = (t: string) => (/^\d+(:\d{1,2}){1,2}$/.test(t) ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : 0);
-export const watchUrl = (id: string, time: string) => `https://www.youtube.com/watch?v=${id}&t=${toSec(time)}s`;
 export function ago(t: number) {
   const h = Math.floor((Date.now() - t) / 3_600_000);
   return h < 1 ? '방금' : h < 24 ? `${h}시간 전` : `${Math.floor(h / 24)}일 전`;

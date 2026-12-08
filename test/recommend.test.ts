@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { make, recommend } from '../src/recommend.mjs';
+import { make, recommend, recommendAll, recommendStat } from '../src/recommend.mjs';
 const recipes = JSON.parse(readFileSync(new URL('../data/recipes.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-08T00:00:00Z');
 const cond = (type: string, names: string[], text = names.join()) => ({ type, names, text });
@@ -29,4 +29,18 @@ test('한 덱에 조건이 여럿이면 부족한 것 없는 조건을 고른다
   const d = deck(1, [cond('기물', ['비에고']), cond('아이템', ['무한의 대검'])]);
   (d.sources[0].detail.go_routes as object[]).push({ summary: '', all_of: [cond('기물', ['비에고', '아리'], '비에고 또는 아리')], time: '00:02' });
   assert.equal(recommend({ items: [], units: [u('비에고')], stage: null }, [d], { recipes, patch: 'p', now })[0].missing.length, 0);
+});
+
+const meta = (id: string, core: string[], o: object = {}) => ({ id, name: id, carry: core[0], stat: {}, sources: [], items: [{ champion: core[0], items: ['무한의 대검'] }], emblems: [], late: false, adjusted: 4.5,
+  final: { core, flex: [['올라프', 70]], cluster: 100, levels: [{ games: 100, units: core }] }, ...o });
+const st = (s: object, ...d: object[]) => recommendStat({ items: [], units: [], stage: null, ...s }, d, { recipes });
+test('전적 기준: 고른 기물을 많이 쓰는 덱', () => assert.deepEqual(st({ units: [u('나르'), u('올라프')] }, meta('m1', ['아리']), meta('m2', ['베인', '나르'])).map((h) => h.deck.id), ['m2']));
+test('전적 기준: 하나만 고르면 딱 이 각이라고 하지 않는다', () => assert.equal(st({ units: [u('베인')] }, meta('m1', ['베인']))[0].fit < 0.8, true));
+test('전적 기준: 재료로 만들 수 있는 템을 본다', () => { const [h] = st({ items: ['B.F. 대검', '연습용 장갑'], units: [u('나르')] }, meta('m1', ['베인', '나르'])); assert.equal(h.met.length, 2); });
+test('합친 목록: 같은 덱은 한 번, 부족한 덱보다 전적 기준이 먼저', () => {
+  const v = deck(1, [cond('기물', ['비에고']), cond('아이템', ['무한의 대검'])]);
+  const both = { ...meta('m1', ['비에고']), sources: v.sources };
+  const r = recommendAll({ items: [], units: [u('비에고')], stage: null }, [both, v], { recipes, patch: 'p', now });
+  assert.deepEqual(r.map((h: { deck: { id: unknown } }) => h.deck.id), ['m1', 1]);
+  assert.equal(r[0].route, null);
 });

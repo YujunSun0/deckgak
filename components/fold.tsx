@@ -54,10 +54,10 @@ function Panel({ id, data: d, shut }: { id: string; data: PanelData; shut: () =>
       {d.levels.length > 0 && <p className="sub">자리는 사거리와 역할에 맞춘 기본 위치예요.</p>}
       {d.video ? (
         <div className="two">
-          <section className="go"><h3>이러면 간다</h3>{d.go.length ? <ul className="plain">{d.go.map((r, i) => <li key={i}>{r.text}{r.names.length > 0 && <div className="conds">{r.names.map((n) => <span key={n.name} className="named" data-tip={n.kind ? `${n.kind}:${n.name}` : undefined}>{n.icon && <img src={n.icon} alt="" className="icon" width={24} height={24} />}{n.name}</span>)}</div>}</li>)}</ul> : <p className="sub">영상에서 말하지 않았어요.</p>}</section>
-          <section className="stop"><h3>이러면 포기</h3>{d.stop.length ? <ul className="plain">{d.stop.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className="sub">영상에서 말하지 않았어요.</p>}</section>
+          <section className="go"><h3>이러면 간다</h3>{d.go.length ? <ul className="plain">{d.go.map((r, i) => <li key={i}>{r.text}{r.names.length > 0 && <div className="conds">{r.names.map((n) => <span key={n.name} className="named" data-tip={n.kind ? `${n.kind}:${n.name}` : undefined}>{n.icon && <img src={n.icon} alt="" className="icon" width={24} height={24} />}{n.name}</span>)}</div>}</li>)}</ul> : <p className="sub">아직 정보가 없어요.</p>}</section>
+          <section className="stop"><h3>이러면 포기</h3>{d.stop.length ? <ul className="plain">{d.stop.map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className="sub">아직 정보가 없어요.</p>}</section>
         </div>
-      ) : <p className="sub">아직 이 덱을 다룬 영상이 없어 가는 조건은 비어 있어요.</p>}
+      ) : <p className="sub">가는 조건은 아직 준비 중이에요.</p>}
       <div className="fold-foot">
         <Link className="button primary" href={`/decks/${id}`} scroll={false}>전체 공략 보기{d.more > 0 && ` (조건 ${d.more}개 더)`}</Link>
         <button type="button" onClick={shut}>접기</button>

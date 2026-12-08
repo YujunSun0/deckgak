@@ -60,11 +60,11 @@ export function DeckCard({ deck }: { deck: Deck }) {
     <Press href={`/decks/${deck.id}`} className="card deck">
       <div className="deck-if">
         <span className="if-label">이러면</span>
-        {route ? <CondLine conds={route.all_of} fallback={route.summary} /> : <p className="when-text">가는 조건이 영상에 없어요</p>}
+        {route ? <CondLine conds={route.all_of} fallback={route.summary} /> : <p className="when-text">가는 조건은 아직 준비 중이에요</p>}
       </div>
       <div className="deck-then">
         <div className="deck-title"><Tier tier={s?.tier} /><Link className="cover" href={`/decks/${deck.id}`} scroll={false}><strong>{deck.name}</strong></Link><Badges list={deck.badges} /></div>
-        <p className="sub">{[deck.play_style, s?.tier ? `평균 ${s.avg_place!.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null, `채널 ${deck.buzz}곳`].filter(Boolean).join(' · ')}</p>
+        <p className="sub">{[deck.play_style, s?.tier ? `평균 ${s.avg_place!.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null, deck.buzz ? `최근 공략 ${deck.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
         {units ? <Units list={units.map((name) => ({ name, ...deck.final?.kit?.[name] }))} /> : <p className="sub">배치 확인 중</p>}
       </div>
     </Press>

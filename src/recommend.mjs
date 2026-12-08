@@ -119,3 +119,62 @@ export function recommend(s, decks, { recipes, patch, now = Date.now() }) {
   // 부족한 조건이 있는 덱은 아래로 내린다.
   return out.filter((x) => x.fit >= MIN_FIT - 1e-9).sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.score - a.score).slice(0, 3);
 }
+
+// 전적 기준 추천: 실제 게임에서 고른 기물과 아이템을 많이 쓰는 덱. 영상 조건이 없어도 나온다.
+// decks: [{id, carry, final: {core, flex, levels, cluster}, items: [{champion, items}], emblems: [{name}], adjusted, late}]
+const MIN_STAT = 0.5;
+function useOf(d, name) {
+  const { core, flex, levels, cluster } = d.final;
+  if (core.some((n) => sameUnit(n, name))) return 1;
+  const f = flex.find(([n]) => sameUnit(n, name));
+  if (f) return f[1] / 100;
+  return levels.some((l) => l.games >= cluster * 0.05 && l.units.some((n) => sameUnit(n, name))) ? 0.4 : 0;
+}
+export function recommendStat(s, decks, { recipes }) {
+  if (!s.items.length && !s.units.length) return [];
+  const out = [];
+  for (const d of decks) {
+    if (!d.final?.levels?.length) continue;
+    const met = [], partly = [], off = [];
+    let unit = null, item = null;
+    if (s.units.length) {
+      unit = avg(s.units.map((u) => {
+        const v = useOf(d, u.name);
+        if (d.carry && sameUnit(d.carry, u.name)) met.push(`${u.name}: 이 덱의 캐리`);
+        else if (v === 1) met.push(`${u.name}: 핵심 기물`);
+        else if (v > 0.4) met.push(`${u.name}: ${Math.round(v * 100)}%가 씀`);
+        else if (v) partly.push(`${u.name}: 가끔 씀`);
+        else off.push(`${u.name}: 안 씀`);
+        return v;
+      }));
+    }
+    // 재료 하나만으로는 만들 수 있는 게 없어서 따지지 않는다.
+    const parts = s.items.filter((i) => !recipes[i] && !/상징$/.test(i)).length, possible = Math.floor(parts / 2) + s.items.length - parts;
+    if (possible) {
+      const holders = [...d.items].sort((a, b) => Number(b.champion === d.carry) - Number(a.champion === d.carry));
+      const made = make(s.items, [...d.emblems.map((e) => e.name), ...holders.flatMap((h) => h.items)], recipes);
+      const used = made.map((n) => {
+        const who = holders.filter((h) => h.items.includes(n)).map((h) => h.champion);
+        met.push(who.length ? `${n}: ${who.slice(0, 2).join(', ')} 템` : `${n}: 자주 씀`);
+        return !who.length || who[0] === holders[0]?.champion ? 1 : 0.8;
+      });
+      item = Math.min(1, used.reduce((a, b) => a + b, 0) / possible);
+    }
+    const list = [[0.45, item], [0.35, unit]].filter((x) => x[1] !== null);
+    if (!list.length || !met.length) continue;
+    const raw = list.reduce((a, x) => a + x[0] * x[1], 0) / list.reduce((a, x) => a + x[0], 0);
+    // 맞은 게 적으면 우연일 수 있어 낮춘다.
+    const fit = raw * (met.length === 1 ? 0.65 : met.length === 2 ? 0.85 : 1);
+    if (fit >= MIN_STAT - 1e-9) out.push({ deck: d, fit, score: fit, met, partly, off, missing: [], unknown: [], route: null, source: null });
+  }
+  return out.sort((a, b) => b.fit - a.fit || Number(a.deck.late) - Number(b.deck.late) || a.deck.adjusted - b.deck.adjusted).slice(0, 3);
+}
+
+// 맞는 정도 0 딱 이 각, 1 노려볼 각, 2 애매한 각, 3 조건 부족
+export const grade = (h) => (h.missing.length ? 3 : h.fit >= 0.8 ? 0 : h.fit >= 0.6 ? 1 : 2);
+// 영상 조건과 전적 기준을 한 목록으로. 많이 맞는 순, 같으면 영상 조건이 먼저다. 같은 덱은 더 잘 맞는 쪽만 남긴다.
+export function recommendAll(s, decks, o) {
+  const seen = new Set();
+  return [...recommend(s, decks, o), ...recommendStat(s, decks.filter((d) => d.stat), o)].sort((a, b) => grade(a) - grade(b))
+    .filter((h) => !seen.has(h.deck.id) && seen.add(h.deck.id)).slice(0, 5);
+}

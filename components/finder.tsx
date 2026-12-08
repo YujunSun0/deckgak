@@ -3,20 +3,25 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALIASES } from '@/src/aliases';
 import { createParser, search, type Situation, type Terms } from '@/src/parse';
-import { recommend } from '@/src/recommend.mjs';
+import { grade, recommendAll } from '@/src/recommend.mjs';
 import { Press } from './press';
 
 type Pick = { name: string; icon: string; cost?: number };
 type Route = { summary: string; all_of: { type: string; names: string[]; text: string }[]; time: string };
 type Source = {
-  video_id: string; channel: string; published_at: number; patch: string | null;
+  video_id: string; published_at: number; patch: string | null;
   detail: {
     go_routes: Route[]; core_items: { champion: string; items: string[] }[]; stop_conditions: { text: string }[];
     boards: { units: string[]; optional: string[] }[]; steps: { stage: string | null; action: string }[];
   };
 };
-export type FinderDeck = { id: string; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
-type Hit = { deck: FinderDeck; route: Route; source: Source; fit: number; met: string[]; partly: string[]; missing: string[]; unknown: string[] };
+export type FinderDeck = {
+  id: string; name: string; tier: string | null; avg: number | null; units: string[]; sources: Source[];
+  carry: string | null; items: { champion: string; items: string[] }[]; emblems: { name: string }[]; late: boolean; adjusted: number; stat: { top4: number | null; games: number; band: string } | null;
+  final: { core: string[]; flex: [string, number][]; cluster: number; levels: { games: number; units: string[] }[] };
+};
+// route와 source가 없으면 전적 기준으로 찾은 덱
+type Hit = { deck: FinderDeck; route: Route | null; source: Source | null; off?: string[]; fit: number; met: string[]; partly: string[]; missing: string[]; unknown: string[] };
 type Props = { decks: FinderDeck[]; recipes: Record<string, string[]>; patch: string; terms: Terms; parts: Pick[]; made: Pick[]; champions: Pick[]; generic: Pick[]; initial: string };
 
 const EMPTY: Situation = { items: [], units: [], stage: null, unknown: [] };
@@ -25,9 +30,8 @@ const STAGES = [2, 3, 4, 5, 6].flatMap((a) => [1, 2, 3, 4, 5, 6, 7].map((b) => `
 const EXAMPLES = ['구인수, 카이사 2장', '대검, 조끼, 눈물', '니코 2장, 세라핀'];
 const unitText = (u: Situation['units'][number]) => `${u.name}${u.count && u.count > 1 ? ` ${u.count}장` : ''}${u.star ? ` ${u.star}성` : ''}`;
 const toText = (s: Situation) => [...s.items, ...s.units.map(unitText), ...(s.stage ? [s.stage] : [])].join(', ');
-const sec = (t: string) => (/^\d+(:\d{1,2}){1,2}$/.test(t) ? t.split(':').reduce((a, n) => a * 60 + Number(n), 0) : 0);
 // 부족한 조건(✕)이 있으면 점수가 높아도 몇 개 부족한지 알려준다.
-const fitWord = (h: Hit) => (h.missing.length ? `조건 ${h.missing.length}개 부족` : h.fit >= 0.8 ? '딱 이 각' : h.fit >= 0.6 ? '노려볼 각' : '애매한 각');
+const fitWord = (h: Hit) => ['딱 이 각', '노려볼 각', '애매한 각', `조건 ${h.missing.length}개 부족`][grade(h)];
 const count = (a: string[], x: string) => a.filter((y) => y === x).length;
 
 const TierMark = ({ t }: { t: string | null }) => <span className={`tier tier-${t ?? 'none'}`} role="img" aria-label={t ? `${t} 티어` : '티어 없음'}>{t ?? '–'}</span>;
@@ -43,7 +47,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
 
   const icons = useMemo(() => new Map([...parts, ...made, ...champions, ...generic].map((p) => [p.name, p])), [parts, made, champions, generic]);
   const unitNames = useMemo(() => new Set([...champions, ...generic].map((c) => c.name)), [champions, generic]);
-  const hits = useMemo(() => recommend(s, decks, { recipes, patch }) as unknown as Hit[], [s, decks, recipes, patch]);
+  const hits = useMemo(() => recommendAll(s, decks, { recipes, patch }) as unknown as Hit[], [s, decks, recipes, patch]);
   const picked = s.items.length + s.units.length > 0;
   const suggest = useMemo(() => {
     const q = text.trim();
@@ -154,15 +158,15 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
 
       <div className="finder-out" ref={out}>
         <div className="finder-head"><h2>{hits.length ? '갈 만한 덱' : '지금 성적 좋은 덱'}</h2><span className="sub" role="status">{picked ? (hits.length ? `${hits.length}개 찾음` : '맞는 덱 없음') : ''}</span></div>
-        {picked && !hits.length && <p className="notice">딱 맞는 조건부 덱이 없어요. 템이나 챔피언을 더 넣거나, 성적 좋은 덱을 참고해 보세요.</p>}
+        {picked && !hits.length && <p className="notice">맞는 덱이 없어요. 템이나 챔피언을 더 넣거나, 성적 좋은 덱을 참고해 보세요.</p>}
         {!picked && <div className="examples"><span className="sub">이렇게 찾아보세요</span>{EXAMPLES.map((x) => <button type="button" className="chip" key={x} onClick={() => merge(parse(x))}>{x}</button>)}</div>}
         {hits.map((h, i) => {
-          const major = s.stage ? `${s.stage[0]}-` : null, steps = h.source.detail.steps;
+          const major = s.stage ? `${s.stage[0]}-` : null, steps = h.source?.detail.steps ?? [];
           const next = steps.find((x) => major && x.stage?.includes(major)) ?? steps[0];
-          const core = h.source.detail.core_items[0], stops = h.deck.sources.flatMap((x) => x.detail.stop_conditions.map((c) => c.text));
+          const core = h.source ? h.source.detail.core_items[0] : h.deck.items.find((x) => x.champion === h.deck.carry) ?? h.deck.items[0], stops = h.deck.sources.flatMap((x) => x.detail.stop_conditions.map((c) => c.text));
           return (
             <Press key={h.deck.id} href={`/decks/${h.deck.id}`} className={`card hit${i ? '' : ' first'}`}>
-              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`} scroll={false}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 && !h.missing.length ? ' good' : ''}`}>{fitWord(h)}</span></div>
+              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`} scroll={false}><strong>{h.deck.name}</strong></Link><span className={`fit${grade(h) ? '' : ' good'}`}>{fitWord(h)}</span>{!h.route && <span className="badge">전적 기준</span>}</div>
               {h.deck.units.length > 0 && line(h.deck.units)}
               {core && <div className="core"><span>{core.champion} 템</span>{core.items.slice(0, 4).map((n, k) => face(n, 'item', k))}</div>}
               <ul className="checks">
@@ -170,13 +174,15 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
                 <Check list={h.partly} cls="part" mark="△" word="일부 맞음" />
                 <Check list={h.missing} cls="no" mark="✕" word="부족" />
                 <Check list={h.unknown} cls="ask" mark="?" word="직접 확인" />
+                <Check list={h.off ?? []} cls="off" mark="–" word="안 쓰는 것" />
               </ul>
               {next && <p className="next"><b>다음 행동</b> {next.stage ? `${next.stage} ` : ''}{next.action}</p>}
-              <details>
+              {!h.route && h.deck.stat && <p className="sub">평균 {h.deck.avg?.toFixed(2)}등 · 4등 이내 {((h.deck.stat.top4 ?? 0) * 100).toFixed(1)}% · {h.deck.stat.games.toLocaleString()}판 · {h.deck.stat.band}</p>}
+              {h.route && h.source && <details>
                 <summary>근거와 포기 조건</summary>
-                <p>{h.route.summary} <a className="at" href={`https://www.youtube.com/watch?v=${h.source.video_id}&t=${sec(h.route.time)}s`} target="_blank" rel="noopener">▶ {h.source.channel} {h.route.time}</a></p>
-                {stops.length > 0 ? <ul className="checks"><Check list={stops} cls="no" mark="✕" word="포기" /></ul> : <p className="sub">포기 조건은 영상에서 말하지 않았어요.</p>}
-              </details>
+                <p>{h.route.summary} <a className="at" href={`https://www.youtube.com/watch?v=${h.source.video_id}`} target="_blank" rel="noopener">출처</a></p>
+                {stops.length > 0 ? <ul className="checks"><Check list={stops} cls="no" mark="✕" word="포기" /></ul> : <p className="sub">포기 조건은 아직 없어요.</p>}
+              </details>}
             </Press>
           );
         })}

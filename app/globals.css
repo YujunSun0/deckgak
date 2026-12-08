@@ -188,6 +188,7 @@ button:hover { border-color: var(--sub) }
 .conds { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 }
 .badge, .at { vertical-align: middle }
 .at { font-size: .85rem; color: var(--sub) }
+.checks .off { color: var(--sub) }
 .numbers { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0 0 }
 .numbers dt { font-size: .85rem; color: var(--sub) }
 .numbers dd { margin: 0; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums }
