@@ -22,13 +22,12 @@ export function DeckRow({ deck: d }: { deck: Deck }) {
         <div className="row-main">
           <div className="row-traits">
             {synergies(level.units).map((t) => <span key={t.name} className="row-trait" data-tip={`trait:${t.name}`}><span className={`trait-hex ${t.rank}`}>{iconOf('trait', t.name) && <img src={iconOf('trait', t.name)} alt={t.name} />}</span>{t.count}</span>)}
-            {d.emblems.map((e) => <span key={e.name} className="row-emblem" title={`${pct(e.share)}가 썼어요`}><Icon kind="item" name={e.name} size={20} />{e.name} {Math.round(e.share * 100)}%</span>)}
+            {d.emblems.map((e) => <span key={e.name} className="row-emblem" title={`${pct(e.share)}가 썼어요`}><Icon kind="item" name={e.name} size={20} /><span className="wide">{e.name}</span> {Math.round(e.share * 100)}%</span>)}
           </div>
           <div className="row-units">{level.units.map((u) => (
             <div key={u} className="row-unit">
               <span className={`cell-star star${kit[u]?.star}`} aria-label={kit[u] ? `${kit[u].star}성` : undefined}>{'★'.repeat(kit[u]?.star ?? 0)}</span>
-              <Icon kind="unit" name={u} size={48} />
-              <span className="row-name">{u}</span>
+              <span className="row-face"><Icon kind="unit" name={u} size={52} /><span className="row-name" aria-hidden="true">{u.replace(/^(K\/DA|True Damage) /, '')}</span></span>
               <div className="mini-items">{kit[u]?.items.map((i) => <Icon key={i} kind="item" name={i} size={18} />)}</div>
             </div>
           ))}</div>
