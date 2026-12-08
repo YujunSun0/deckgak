@@ -1,9 +1,8 @@
 // F-10: 영상에서 뽑은 덱과 같은 덱을 라이엇 전적에서 찾아 실제 배치와 아이템 사용률을 돌려준다.
-import { readFileSync } from 'node:fs';
+import ids from '../data/ids.json' with { type: 'json' };
+import terms from '../data/terms.json' with { type: 'json' };
 import { anchors } from './anchors.mjs';
 
-const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
-const terms = load('terms.json'), ids = load('ids.json');
 const champ = new Map(terms.champions.map((c) => [c.id, c]));
 const byName = new Map(terms.champions.flatMap((c) => [[c.name, c], [c.label, c]]));
 const MIN = 8; // 이보다 적으면 "전적 부족"

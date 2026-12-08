@@ -1,9 +1,8 @@
 // F-03 검수: 승인, 수정 후 승인, 거절, 합치기, 나누기. 쓰기 함수는 트랜잭션 안에서 불러야 한다.
-import { readFileSync } from 'node:fs';
+import terms from '../data/terms.json' with { type: 'json' };
 import { isDeepStrictEqual } from 'node:util';
 import { insertConditions, toSec, warningsOf } from './save.mjs';
 
-const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const champs = new Set(terms.champions.map((c) => c.name));
 export class UserError extends Error {}
 

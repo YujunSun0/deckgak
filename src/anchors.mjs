@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
+import terms from '../data/terms.json' with { type: 'json' };
 import { ALIASES } from './aliases.ts';
 
-const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const byName = new Map(terms.champions.map((c) => [c.name, c]));
 const squash = (s) => String(s ?? '').toLowerCase().replace(/[\s./]/g, '');
 

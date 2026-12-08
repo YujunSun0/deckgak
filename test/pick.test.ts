@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pick } from '../src/collect.mjs';
+import { pick } from '../src/queue.mjs';
 const rows = (n: number, registered: boolean) => Array.from({ length: n }, (_, i) => ({ id: `${registered}${i}`, registered }));
 const count = (r: number, o: number) => { const p = pick([...rows(r, true), ...rows(o, false)]); return [p.filter((x: { registered: boolean }) => x.registered).length, p.length, new Set(p).size]; };
 test('등록 15 + 새 채널 5', () => assert.deepEqual(count(30, 30), [15, 20, 20]));

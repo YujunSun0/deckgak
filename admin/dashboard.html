@@ -2,6 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
 <title>덱각 수집 대시보드</title>
 <style>
@@ -60,7 +61,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .bars button:hover i{filter:brightness(1.2)}
 @media(max-width:860px){.flow{grid-template-columns:1fr}.flow .card:not(:last-child)::after{content:'↓';right:50%;top:auto;bottom:-24px;translate:50% 0}.video{grid-template-columns:1fr}.video img{max-width:220px}.got{grid-template-columns:1fr}.day{margin-left:0}header>div,main{padding:10px 14px}}
 </style>
-<header><div><h1>수집 대시보드</h1><a href="/">덱 검수</a><div class="day"><button id="prev" aria-label="전날">◀</button><input id="date" type="date" aria-label="날짜"><button id="next" aria-label="다음 날">▶</button><button id="now">오늘</button></div></div></header>
+<header><div><h1>수집 대시보드</h1><a href="/admin/review">덱 검수</a><a href="/">사이트</a><div class="day"><button id="prev" aria-label="전날">◀</button><input id="date" type="date" aria-label="날짜"><button id="next" aria-label="다음 날">▶</button><button id="now">오늘</button></div><form method="post" action="/admin/api/logout" style="margin:0"><button>로그아웃</button></form></div></header>
 <main id="main"><p>불러오는 중…</p></main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -94,7 +95,7 @@ function alerts() {
   if (D.runs.some((r) => r.job === 'riot' && r.summary?.key)) list.push(['라이엇 키가 없거나 만료돼 새 전적을 못 모았어요. 모아둔 전적으로만 계산했어요.']);
   if (quota) list.push([`무료 AI 한도에 걸려 분석을 멈춘 적이 있어요. 남은 영상은 다음 실행 때 이어서 해요.`]);
   if (t.expiring) list.push([`분석 대기 중 ${t.expiring}개는 하루 안에 분석하지 못하면 올라온 지 7일이 넘어 건너뛰어요.`]);
-  if (t.sources.pending) list.push([`검수를 기다리는 덱이 ${t.sources.pending}개 있어요. `, el('a', { href: '/' }, '검수하러 가기')]);
+  if (t.sources.pending) list.push([`검수를 기다리는 덱이 ${t.sources.pending}개 있어요. `, el('a', { href: '/admin/review' }, '검수하러 가기')]);
   return list.length ? el('div', { className: 'card alert' }, el('h3', {}, '확인할 것'), el('ul', {}, list.map((x) => el('li', {}, x)))) : null;
 }
 
@@ -126,7 +127,7 @@ const KEYS = [
 function deckOf(s) {
   const has = KEYS.map(([k, n, f]) => [n, (s.detail[k] ?? []).map(f)]).filter((x) => x[1].length), count = has.map(([n, l]) => `${n} ${l.length}개`).join(', ');
   const ck = s.check_result, removed = ck?.removed ?? [], [st, cls] = STATUS[s.status];
-  const site = s.meta_id ? el('a', { href: `http://127.0.0.1:3000/decks/m${s.meta_id}`, target: '_blank', rel: 'noopener' }, `${s.tier ? `${s.tier}티어 ` : ''}${s.meta}`) : null;
+  const site = s.meta_id ? el('a', { href: `/decks/m${s.meta_id}`, target: '_blank', rel: 'noopener' }, `${s.tier ? `${s.tier}티어 ` : ''}${s.meta}`) : null;
   const effect = s.status === 'approved'
     ? site ? ['사이트의 ', site, ' 덱에 이 내용이 더해졌어요.'] : ['전적에서 같은 덱을 못 찾아, 영상에만 있는 덱으로 나와요.']
     : s.status === 'pending' ? ['아직 사이트에 안 나와요. 승인하면 ', site ?? '새 덱으로', site ? ' 덱에 더해져요.' : ' 나와요.'] : ['거절해서 사이트에 안 나와요.'];
@@ -152,7 +153,7 @@ function gained() {
   const by = new Map();
   for (const s of D.analyzed.flatMap((v) => v.sources)) if (s.status === 'approved' && s.meta_id) by.set(s.meta_id, [...(by.get(s.meta_id) ?? []), s]);
   const sum = (l, k) => l.reduce((a, s) => a + (s.detail[k]?.length ?? 0), 0);
-  return el('div', {}, el('h3', { style: 'margin-top:10px' }, '영상 내용이 더해진 사이트 덱'), by.size ? el('details', { open: by.size <= 6 }, el('summary', {}, `덱 ${by.size}개`), table(['사이트 덱', '가는 조건', '포기 조건', '핵심 템', '증강', '운영'], [...by].sort((a, b) => b[1].length - a[1].length).map(([id, l]) => [el('a', { href: `http://127.0.0.1:3000/decks/m${id}`, target: '_blank', rel: 'noopener' }, l[0].meta), ...['go_routes', 'stop_conditions', 'core_items', 'augments', 'steps'].map((k) => sum(l, k) ? `+${sum(l, k)}` : '-')]))) : el('div', { className: 'card' }, '이날 분석해서 사이트에 더해진 내용이 없어요.'));
+  return el('div', {}, el('h3', { style: 'margin-top:10px' }, '영상 내용이 더해진 사이트 덱'), by.size ? el('details', { open: by.size <= 6 }, el('summary', {}, `덱 ${by.size}개`), table(['사이트 덱', '가는 조건', '포기 조건', '핵심 템', '증강', '운영'], [...by].sort((a, b) => b[1].length - a[1].length).map(([id, l]) => [el('a', { href: `/decks/m${id}`, target: '_blank', rel: 'noopener' }, l[0].meta), ...['go_routes', 'stop_conditions', 'core_items', 'augments', 'steps'].map((k) => sum(l, k) ? `+${sum(l, k)}` : '-')]))) : el('div', { className: 'card' }, '이날 분석해서 사이트에 더해진 내용이 없어요.'));
 }
 
 function changes() {
@@ -219,14 +220,15 @@ let turn = 0;
 async function go(day, push = true) {
   const me = ++turn;
   try {
-    const r = await fetch(`/api/dashboard?day=${encodeURIComponent(day ?? '')}`), j = await r.json();
+    const r = await fetch(`/admin/api/dashboard?day=${encodeURIComponent(day ?? '')}`), j = await r.json();
     if (me !== turn) return;
+    if (r.status === 401) return location.reload();
     if (!r.ok) throw new Error(j.error);
     D = j;
     if (push && day) history.pushState(null, '', `#${D.day}`);
     draw();
   } catch (e) {
-    if (me === turn) $('main').replaceChildren(el('p', {}, e instanceof TypeError ? '관리자 프로그램이 꺼져 있어요. 터미널에서 npm run admin을 실행해 주세요.' : '불러오지 못했어요. 터미널의 오류를 확인해 주세요.'));
+    if (me === turn) $('main').replaceChildren(el('p', {}, e instanceof TypeError ? '인터넷 연결을 확인해 주세요.' : e.message));
   }
 }
 const shift = (n) => go(new Date(Date.parse(D.day) + n * 86400000).toISOString().slice(0, 10));

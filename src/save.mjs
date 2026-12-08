@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
+import terms from '../data/terms.json' with { type: 'json' };
 import { compare } from './merge.mjs';
 import { patchAt } from './patch.mjs';
 
-const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const items = new Set(terms.items);
 export const toSec = (t) => (/^\d+(:\d{1,2}){1,2}$/.test(t ?? '') ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : null);
 

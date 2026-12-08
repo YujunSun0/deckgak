@@ -13,7 +13,6 @@
     "test": "node --test \"test/*.test.ts\"",
     "check-secrets": "node scripts/check-secrets.mjs",
     "migrate": "node --env-file=.env scripts/migrate.mjs",
-    "admin": "node --env-file=.env scripts/admin.mjs",
     "test:db": "node --env-file=.env --test \"test/*.db.mjs\"",
     "riot": "node --env-file-if-exists=.env scripts/riot.mjs",
     "save": "node --env-file=.env scripts/save-results.mjs",

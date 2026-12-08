@@ -24,7 +24,7 @@
 | 명령 | 하는 일 |
 |---|---|
 | `npm run dev` | 웹사이트 (http://127.0.0.1:3000) |
-| `npm run admin` | 검수 화면 (http://localhost:4919) |
+| 사이트의 `/admin` | 수집 대시보드와 덱 검수 (`.env`의 `ADMIN_PASSWORD`) |
 | `npm run daily -- --limit 3` | 영상 수집, 추출, 점검 |
 | `npm run riot` | 전적, 랭킹, 티어 갱신 (`--no-fetch`는 계산만) |
 | `npm test`, `npm run test:db` | 테스트 (DB 테스트는 모두 취소됨) |

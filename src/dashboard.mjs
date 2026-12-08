@@ -1,5 +1,5 @@
 // 관리자 대시보드에 보여줄 내용을 읽는다. 쓰기는 하지 않는다.
-import { nextVideos } from './collect.mjs';
+import { nextVideos } from './queue.mjs';
 import { currentPatch } from './patch.mjs';
 
 export const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && !Number.isNaN(Date.parse(d));

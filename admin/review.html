@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
 <title>덱각 검수</title>
 <style>
@@ -55,7 +56,7 @@ input:not([type=checkbox]),select{background:var(--bg);border:1px solid var(--li
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:860px){body{height:auto}main{grid-template-columns:1fr}aside{border-right:0}#list{max-height:220px}#bar{position:sticky;bottom:0}.two,.deck{grid-template-columns:1fr}.cond{grid-template-columns:1fr}}
 </style>
-<header><h1>덱각 검수</h1><a href="/dashboard" style="color:var(--main)">수집 대시보드</a><nav aria-label="구분"></nav><span class="sub" id="count"></span></header>
+<header><h1>덱각 검수</h1><a href="/admin" style="color:var(--main)">수집 대시보드</a><nav aria-label="구분"></nav><span class="sub" id="count"></span></header>
 <main>
   <aside><iframe id="yt" title="근거 영상" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><div id="list"></div></aside>
   <div id="right"><div id="body"></div><div id="bar"></div></div>
@@ -110,7 +111,7 @@ function play(videoId, sec, auto) {
 function say(text, err) { const m = $('msg'); if (m) { m.textContent = text; m.className = err ? 'err' : 'sub'; m.setAttribute('role', 'status'); } }
 
 async function load() {
-  const r = await fetch('/api/state');
+  const r = await fetch('/admin/api/state');
   const j = await r.json();
   if (!r.ok) throw new Error(j.error);
   S = j;
@@ -127,7 +128,7 @@ async function act(url, body) {
     await load();
     return true;
   } catch (e) {
-    const text = e instanceof TypeError ? '검수 프로그램이 꺼져 있어요. 터미널에서 npm run admin을 실행해 주세요.' : e.message;
+    const text = e instanceof TypeError ? '인터넷 연결을 확인해 주세요.' : e.message;
     if (tab === 'pairs') alert(text); else say(text, true);
     return false;
   } finally {
@@ -139,7 +140,7 @@ async function decide(s, decision) {
   const list = inTab(), i = list.indexOf(s), next = list[i + 1] ?? list[i - 1];
   const d = draft(s);
   if (decision === 'rejected' && dirty(s) && !confirm('고친 내용은 버려져요. 거절할까요?')) return;
-  if (!(await act('/api/review', { sourceId: s.id, decision, ...(decision === 'approved' ? d : {}) }))) return;
+  if (!(await act('/admin/api/review', { sourceId: s.id, decision, ...(decision === 'approved' ? d : {}) }))) return;
   drafts.delete(s.id);
   // 같은 덱의 다른 영상에 이름 변경을 반영한다.
   const now = S.sources.find((x) => x.id === s.id);
@@ -224,7 +225,7 @@ function renderBody(keepScroll) {
     el('h2', {}, s.name),
     el('div', { className: 'sub' }, `${s.channel} · ${s.title} · `, el('a', { href: `https://www.youtube.com/watch?v=${s.video_id}`, target: '_blank', rel: 'noopener' }, '유튜브에서 열기')),
     s.sources > 1 ? el('div', { className: 'sub' }, `영상 ${s.sources}개가 합쳐진 덱이에요. 이 영상에서 부른 이름: ${s.detail.deck_name} `,
-      el('button', { className: 'small', onclick: async () => { if (confirm('이 영상의 내용을 별도의 덱으로 나눌까요?') && await act('/api/split', { sourceId: s.id })) { drafts.delete(s.id); render(); say('다른 덱으로 나눴어요.'); } } }, '다른 덱으로 나누기')) : '',
+      el('button', { className: 'small', onclick: async () => { if (confirm('이 영상의 내용을 별도의 덱으로 나눌까요?') && await act('/admin/api/split', { sourceId: s.id })) { drafts.delete(s.id); render(); say('다른 덱으로 나눴어요.'); } } }, '다른 덱으로 나누기')) : '',
     el('div', { className: 'deck' }, input('name', '덱 이름'), input('carry', '캐리'), input('play_style', '운영 방식')),
     warns.length ? el('div', { className: 'box' }, el('b', { className: 'warn' }, '확인해 주세요'), warns.map((w) => el('div', {}, w))) : '',
     s.check_result ? el('div', { className: 'box' }, el('b', {}, `자동 점검: ${{ approve: '통과', trim: '일부 삭제 후 통과', hold: '보류' }[s.check_result.decision]}`), s.check_result.reason ? ` (${s.check_result.reason})` : '',
@@ -270,10 +271,10 @@ function renderPairs() {
     const a = info(p.a), b = info(p.b);
     const join = (keep, gone) => el('button', { onclick: async () => {
       if (gone.some(dirty) || keep.some(dirty)) return alert('고치던 내용이 있어요. 먼저 승인해 저장해 주세요.');
-      if (await act('/api/merge', { keep: keep[0].deck_id, gone: gone[0].deck_id })) { [...keep, ...gone].forEach((s) => drafts.delete(s.id)); render(); }
+      if (await act('/admin/api/merge', { keep: keep[0].deck_id, gone: gone[0].deck_id })) { [...keep, ...gone].forEach((s) => drafts.delete(s.id)); render(); }
     } }, `같은 덱: "${keep[0].name}"으로 합치기`);
     return el('div', { className: 'pair' }, el('div', { className: 'sub' }, p.reason), el('div', { className: 'two' }, side(a), side(b)),
-      el('div', { className: 'btns' }, join(a, b), join(b, a), el('button', { onclick: async () => { if (await act('/api/different', { a: p.a, b: p.b })) render(); } }, '다른 덱')));
+      el('div', { className: 'btns' }, join(a, b), join(b, a), el('button', { onclick: async () => { if (await act('/admin/api/different', { a: p.a, b: p.b })) render(); } }, '다른 덱')));
   }) : [el('p', {}, '확인할 쌍이 없어요.')]));
 }
 
