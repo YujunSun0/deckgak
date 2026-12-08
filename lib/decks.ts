@@ -72,6 +72,9 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
   ];
 });
 
+// 영상 덱 번호로 찾으면 그 영상이 붙은 덱이 나온다.
+export const findDeck = async (id: string) => (await allDecks()).find((d) => d.id === id || d.members.includes(id));
+
 function finish(d: Deck): Deck {
   const now = Date.now(), patch = patchNow(), times = d.sources.map((s) => +s.published_at);
   d.badges = [];

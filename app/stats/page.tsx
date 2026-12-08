@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
                 {kind !== 'trait' && (
                   <>
                     <td className="l"><div className="icons">{r.extra?.top.map((t) => <Icon key={t.name} kind={kind === 'unit' ? 'item' : 'unit'} name={t.name} size={28} />)}</div></td>
-                    <td className="l">{related(r.name).map((d) => <Link key={d.id} className="mini" href={`/decks/${d.id}`}>{d.name}</Link>)}</td>
+                    <td className="l">{related(r.name).map((d) => <Link key={d.id} className="mini" href={`/decks/${d.id}`} scroll={false}>{d.name}</Link>)}</td>
                   </>
                 )}
               </tr>
@@ -56,7 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         <div className="scroll">
           <table>
             <thead><tr><th>티어</th><th className="l">덱</th><th>픽률</th><th>평균 등수</th><th>4등 이내</th><th>1등</th><th>표본</th><th className="l">구간</th></tr></thead>
-            <tbody>{decks.filter((d) => d.stat?.games).sort(byTier).map((d) => <tr key={d.id} className={d.stat!.tier ? '' : 'dim'}><td><Tier tier={d.stat!.tier} /></td><td className="l"><Link href={`/decks/${d.id}`}>{d.name}</Link></td><td>{pct(d.stat!.pick)}</td><Nums r={d.stat!} /><td className="l">{BAND[d.stat!.band]}</td></tr>)}</tbody>
+            <tbody>{decks.filter((d) => d.stat?.games).sort(byTier).map((d) => <tr key={d.id} className={d.stat!.tier ? '' : 'dim'}><td><Tier tier={d.stat!.tier} /></td><td className="l"><Link href={`/decks/${d.id}`} scroll={false}>{d.name}</Link></td><td>{pct(d.stat!.pick)}</td><Nums r={d.stat!} /><td className="l">{BAND[d.stat!.band]}</td></tr>)}</tbody>
           </table>
         </div>
       )}

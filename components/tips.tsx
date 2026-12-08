@@ -12,7 +12,7 @@ export type Tip = {
 let cache: Promise<Record<string, Tip>> | null = null;
 const load = () => (cache ??= fetch('/tips').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { cache = null; throw e; }));
 
-// data-tip="unit:카이사"가 붙은 곳 어디서나 말풍선을 띄운다. 마우스는 올리기, 터치는 탭(버튼은 길게 누르기).
+// data-tip="unit:카이사"가 붙은 곳 어디서나 말풍선을 띄운다. 마우스는 올리기, 터치는 탭(버튼과 눌러서 여는 카드는 길게 누르기).
 export function Tips() {
   const [data, setData] = useState<Record<string, Tip>>({});
   const [on, setOn] = useState<{ key: string; el: Element; touch: boolean } | null>(null);
@@ -47,18 +47,18 @@ export function Tips() {
         touch = e.pointerType !== 'mouse'; held = false; x = e.clientX; y = e.clientY;
         clearTimeout(hold);
         const el = at(e.target);
-        if (touch && el?.closest('button')) hold = window.setTimeout(() => { held = true; show(el); }, 450);
+        if (touch && el?.closest('button, [data-press]')) hold = window.setTimeout(() => { held = true; show(el); }, 450);
       }),
       on('pointermove', (e) => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) clearTimeout(hold); }),
       on('pointerup', () => clearTimeout(hold)),
       on('pointercancel', () => clearTimeout(hold)),
       on('click', (e) => {
         if (inBox(e.target)) return;
-        // 고르는 중에는 말풍선이 가리지 않게 한다.
-        if (!touch) { if (at(e.target)?.closest('button')) hide(); return; }
+        // 고르거나 카드를 연 뒤에는 말풍선이 가리지 않게 한다.
+        if (!touch) { if (at(e.target)?.closest('button, [data-press]')) hide(); return; }
         if (held) { held = false; e.preventDefault(); e.stopPropagation(); return; }
         const el = at(e.target);
-        if (el && !el.closest('button, a')) show(el); else hide();
+        if (el && !el.closest('button, a, [data-press]')) show(el); else hide();
       }),
       on('contextmenu', (e) => { if (touch && at(e.target)) e.preventDefault(); }),
       on('focusin', (e) => { const el = at(e.target); if (el && el.matches(':focus-visible')) show(el); }),
@@ -79,7 +79,9 @@ export function Tips() {
     // 고르는 칸에서는 다른 그림을 가리지 않게 칸 오른쪽에 띄운다.
     if (panel) { b.style.left = `${panel.right + 8}px`; b.style.top = `${Math.max(8, Math.min(r.top, H - h - 8))}px`; return; }
     const below = r.bottom + 8, above = r.top - h - 8;
-    b.style.top = `${below + h <= H - 8 ? below : above >= 8 ? above : Math.max(8, H - h - 8)}px`;
+    // 모달에서는 닫기 버튼을 가리지 않는다.
+    const lo = (on.el.closest('.modal')?.querySelector('.modal-body')?.getBoundingClientRect().top ?? 0) + 8;
+    b.style.top = `${below + h <= H - 8 ? below : above >= lo ? above : Math.max(lo, H - h - 8)}px`;
   }, [on, tip]);
   if (!on || !tip) return null;
   const name = on.key.slice(on.key.indexOf(':') + 1), unit = !!tip.cost;
@@ -99,7 +101,7 @@ export function Tips() {
       {tip.text && <p className="tip-text">{tip.text}</p>}
       {!!tip.steps?.length && <ul className="tip-steps">{tip.steps.map(([n, t]) => <li key={n}><b>{n}</b><span>{t}</span></li>)}</ul>}
       {!!tip.items?.length && <div className="tip-row"><small>{unit ? '많이 쓰는 템' : '재료'}</small>{tip.items.map((x, i) => <span key={i} className="tip-item">{x.icon && <img src={x.icon} alt="" className="icon" width={24} height={24} />}{x.name}</span>)}</div>}
-      {!!tip.decks?.length && <div className="tip-row"><small>쓰는 덱</small>{tip.decks.map((d) => <Link key={d.id} href={`/decks/${d.id}`}>{d.tier ? `${d.tier} ` : ''}{d.name}</Link>)}</div>}
+      {!!tip.decks?.length && <div className="tip-row"><small>쓰는 덱</small>{tip.decks.map((d) => <Link key={d.id} href={`/decks/${d.id}`} scroll={false}>{d.tier ? `${d.tier} ` : ''}{d.name}</Link>)}</div>}
     </div>
   );
 }

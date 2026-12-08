@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 const MENU: [string, string][] = [['/decks', '티어표'], ['/best', '3신기'], ['/stats', '통계'], ['/ranking', '랭킹'], ['/info', '도감'], ['/patch', '패치노트']];
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default function Layout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   return (
     <html lang="ko" className={display.variable}>
       <body>
@@ -33,6 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <p>덱 조건은 공략 영상을 AI가 정리한 내용이라 틀릴 수 있어요. 출처 영상에서 확인해 주세요.</p>
           <p>덱각은 Riot Games의 보증을 받지 않으며, Riot Games 또는 Riot Games 자산의 제작이나 관리에 공식적으로 관여한 사람의 견해를 반영하지 않습니다. Riot Games와 모든 관련 자산은 Riot Games, Inc.의 상표 또는 등록상표입니다.</p>
         </footer>
+        {modal}
         <Tips />
       </body>
     </html>

@@ -14,7 +14,7 @@ const icon = (name: string) => ({ name, icon: iconOf('item', name) ?? '' });
 // 덱 찾기는 누르는 즉시 바뀌도록 화면에서 계산한다. 계산에 필요한 것만 보낸다.
 export function finderData(all: Deck[]) {
   const decks: FinderDeck[] = all.filter((d) => d.status === 'approved').sort(byTier).map((d) => ({
-    id: d.id, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier ? d.stat.avg_place : null, final: { core: d.final?.core ?? [] },
+    id: d.id, meta: d.meta, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier ? d.stat.avg_place : null, final: { core: d.final?.core ?? [] },
     units: d.final?.levels.find((l) => l.level === 8)?.units ?? d.final?.levels[0]?.units ?? [],
     sources: d.sources.map((s) => ({
       video_id: s.video_id, channel: s.channel, published_at: +s.published_at, patch: s.patch,

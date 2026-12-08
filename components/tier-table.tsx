@@ -9,7 +9,7 @@ const faceOf = (d: Deck) => [d.carry, ...(d.final?.core ?? []), ...d.sources.fla
 function Tile({ deck }: { deck: Deck }) {
   const face = faceOf(deck), s = deck.stat;
   return (
-    <Link href={`/decks/${deck.id}`} className="tile">
+    <Link href={`/decks/${deck.id}`} scroll={false} className="tile">
       <span className={`hex dot${face ? costOf(face) : 0}`}>{face && <img src={iconOf('unit', face)} alt="" loading="lazy" />}</span>
       <span className="tile-name">{deck.name}</span>
       {s?.tier && <small>{s.avg_place!.toFixed(2)}등{s.pick !== undefined && ` · 픽 ${pct(s.pick)}`}</small>}

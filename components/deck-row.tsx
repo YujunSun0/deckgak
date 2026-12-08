@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { DeckSearch, Fold } from '@/components/fold';
 import { Icon, Tier, Units } from '@/components/ui';
 import { mainLevel, pct, type Deck } from '@/lib/decks';
 import { synergies } from '@/lib/details';
@@ -8,9 +8,9 @@ import { iconOf } from '@/lib/info';
 export function DeckRow({ deck: d }: { deck: Deck }) {
   const s = d.stat, level = mainLevel(d), kit = d.final?.kit ?? {};
   return (
-    <article className={`card deck row row-${s?.tier ?? 'none'}`}>
+    <Fold id={d.id} name={d.name} className={`card row row-${s?.tier ?? 'none'}`}>
       <div className="row-info">
-        <div className="deck-title"><Tier tier={s?.tier} /><Link className="cover" href={`/decks/${d.id}`}><strong>{d.name}</strong></Link></div>
+        <div className="deck-title"><Tier tier={s?.tier} /><strong>{d.name}</strong></div>
         <p className="sub">{s?.avg_place ? `평균 ${s.avg_place.toFixed(2)}등` : '전적 부족'}{s?.pick !== undefined && ` · 픽 ${pct(s.pick)}`}</p>
         <div className="row-tags">
           {level && <span className="badge">{d.play_style ? `${d.play_style} · ` : ''}{level.level}레벨</span>}
@@ -27,16 +27,14 @@ export function DeckRow({ deck: d }: { deck: Deck }) {
           <Units list={level.units.map((name) => ({ name, ...kit[name] }))} />
         </div>
       ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
-    </article>
+    </Fold>
   );
 }
 
 export function DeckRows({ decks }: { decks: Deck[] }) {
-  const none = decks.filter((d) => !d.stat?.tier);
-  return (
-    <div className="tiers">
-      {decks.filter((d) => d.stat?.tier).map((d) => <DeckRow key={d.id} deck={d} />)}
-      {none.length > 0 && <details className="tier-more"><summary>전적이 부족해 티어가 없는 덱 {none.length}개</summary><div className="tiers pad">{none.map((d) => <DeckRow key={d.id} deck={d} />)}</div></details>}
-    </div>
-  );
+  const list = (want: boolean) => decks.filter((d) => !!d.stat?.tier === want).map((d) => {
+    const units = mainLevel(d)?.units ?? [];
+    return { id: d.id, words: [...new Set([d.name, ...d.names, ...units, ...synergies(units).map((t) => t.name)])], node: <DeckRow deck={d} /> };
+  });
+  return <DeckSearch rows={list(true)} rest={list(false)} />;
 }

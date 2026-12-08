@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ALIASES } from '@/src/aliases';
 import { createParser, search, type Situation, type Terms } from '@/src/parse';
 import { recommend } from '@/src/recommend.mjs';
+import { Press } from './press';
 
 type Pick = { name: string; icon: string; cost?: number };
 type Route = { summary: string; all_of: { type: string; names: string[]; text: string }[]; time: string };
@@ -14,7 +15,7 @@ type Source = {
     boards: { units: string[]; optional: string[] }[]; steps: { stage: string | null; action: string }[];
   };
 };
-export type FinderDeck = { id: string; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
+export type FinderDeck = { id: string; meta: string | null; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
 type Hit = { deck: FinderDeck; route: Route; source: Source; fit: number; met: string[]; partly: string[]; missing: string[]; unknown: string[] };
 type Props = { decks: FinderDeck[]; recipes: Record<string, string[]>; patch: string; terms: Terms; parts: Pick[]; made: Pick[]; champions: Pick[]; generic: Pick[]; initial: string };
 type Recognition = {
@@ -124,6 +125,16 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
     try { rec.current?.start(); setVoice('on'); } catch { setVoice('ready'); }
   };
 
+  // 휴대폰에서는 결과가 고르는 칸 아래에 있어서, 결과가 안 보일 때 알려주는 버튼을 띄운다.
+  const out = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(true);
+  useEffect(() => {
+    if (!out.current) return;
+    const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting || e.boundingClientRect.top < 0), { rootMargin: '0px 0px -120px' });
+    o.observe(out.current);
+    return () => o.disconnect();
+  }, []);
+
   const grid = (list: Pick[], kind: 'unit' | 'item') => (
     <div className="picks">{list.map((p) => {
       const u = s.units.find((x) => x.name === p.name), n = kind === 'item' ? count(s.items, p.name) : u ? (u.count ?? 1) : 0;
@@ -170,7 +181,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
         <label className="stage">지금 스테이지 <select value={s.stage ?? ''} onChange={(e) => { const v = e.target.value; setS((o) => ({ ...o, stage: v || null })); }}><option value="">안 고름</option>{(s.stage && !STAGES.includes(s.stage) ? [s.stage, ...STAGES] : STAGES).map((x) => <option key={x}>{x}</option>)}</select></label>
       </div>
 
-      <div className="finder-out">
+      <div className="finder-out" ref={out}>
         <div className="finder-head"><h2>{hits.length ? '갈 만한 덱' : '지금 성적 좋은 덱'}</h2><span className="sub" role="status">{picked ? (hits.length ? `${hits.length}개 찾음` : '맞는 덱 없음') : ''}</span></div>
         {picked && !hits.length && <p className="notice">딱 맞는 조건부 덱이 없어요. 템이나 챔피언을 더 넣거나, 성적 좋은 덱을 참고해 보세요.</p>}
         {!picked && <div className="examples"><span className="sub">이렇게 찾아보세요</span>{EXAMPLES.map((x) => <button type="button" className="chip" key={x} onClick={() => merge(parse(x))}>{x}</button>)}</div>}
@@ -179,8 +190,8 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
           const next = steps.find((x) => major && x.stage?.includes(major)) ?? steps[0];
           const core = h.source.detail.core_items[0], stops = h.deck.sources.flatMap((x) => x.detail.stop_conditions.map((c) => c.text));
           return (
-            <article key={h.deck.id} className={`card hit${i ? '' : ' first'}`}>
-              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 ? ' good' : ''}`}>{fitWord(h.fit)}</span></div>
+            <Press key={h.deck.id} href={`/decks/${h.deck.id}`} className={`card hit${i ? '' : ' first'}`}>
+              <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`} scroll={false}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 ? ' good' : ''}`}>{fitWord(h.fit)}</span></div>
               {h.deck.units.length > 0 && line(h.deck.units)}
               {core && <div className="core"><span>{core.champion} 템</span>{core.items.slice(0, 4).map((n, k) => face(n, 'item', k))}</div>}
               <ul className="checks">
@@ -195,16 +206,17 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
                 <p>{h.route.summary} <a className="at" href={`https://www.youtube.com/watch?v=${h.source.video_id}&t=${sec(h.route.time)}s`} target="_blank" rel="noopener">▶ {h.source.channel} {h.route.time}</a></p>
                 {stops.length > 0 ? <ul className="checks"><Check list={stops} cls="no" mark="✕" word="포기" /></ul> : <p className="sub">포기 조건은 영상에서 말하지 않았어요.</p>}
               </details>
-            </article>
+            </Press>
           );
         })}
-        {!hits.length && decks.filter((d) => d.tier).slice(0, 4).map((d) => (
-          <article key={d.id} className="card hit">
-            <div className="deck-title"><TierMark t={d.tier} /><Link href={`/decks/${d.id}`}><strong>{d.name}</strong></Link>{d.avg !== null && <span className="sub">평균 {d.avg.toFixed(2)}등</span>}</div>
+        {!hits.length && decks.filter((d, i) => d.tier && (!d.meta || decks.findIndex((o) => o.meta === d.meta) === i)).slice(0, 4).map((d) => (
+          <Press key={d.id} href={`/decks/${d.id}`} className="card hit">
+            <div className="deck-title"><TierMark t={d.tier} /><Link href={`/decks/${d.id}`} scroll={false}><strong>{d.name}</strong></Link>{d.avg !== null && <span className="sub">평균 {d.avg.toFixed(2)}등</span>}</div>
             {line(d.units)}
-          </article>
+          </Press>
         ))}
       </div>
+      {picked && !seen && <button type="button" className="to-hits primary" onClick={() => out.current?.scrollIntoView({ block: 'start' })}>{hits.length ? `갈 만한 덱 ${hits.length}개 보기` : '성적 좋은 덱 보기'} ↓</button>}
     </div>
   );
 }

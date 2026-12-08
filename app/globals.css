@@ -68,7 +68,7 @@ footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bott
 .notice { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 14px 0 }
 
 /* 티어표 */
-.tiers { display: grid; gap: 10px; margin-top: 12px }
+.tiers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px }
 .tier-row { display: grid; grid-template-columns: 64px 1fr; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
 .tier-mark { display: grid; place-items: center; font: 400 2rem var(--display), sans-serif; color: #10152a; background: var(--t) }
 .row-S { --t: var(--s) } .row-A { --t: var(--a) } .row-B { --t: var(--b) } .row-C { --t: var(--c) }
@@ -100,6 +100,7 @@ button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: no
 .tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .85rem; line-height: 1.5 }
 /* 마우스로 볼 때는 말풍선이 뒤의 그림을 막지 않는다 */
 .tip:not(.touch) { pointer-events: none }
+.tip.touch { max-height: 70dvh }
 .tip-head { display: flex; gap: 10px; align-items: center }
 .tip-head strong { display: block; font-size: 1.05rem; line-height: 1.3 }
 .tip small { color: var(--sub); font-size: .8rem }
@@ -222,7 +223,62 @@ td .icons { flex-wrap: nowrap }
 .mini-items .icon { border-radius: 3px }
 
 /* 티어표 한 줄, 배치표 */
-.deck.row { flex-direction: row; gap: 20px; align-items: center; padding: 12px 18px; border-left: 4px solid var(--t, var(--line)) }
+.row { border-left: 4px solid var(--t, var(--line)); scroll-margin-top: 72px }
+.row-head { display: flex; gap: 20px; align-items: center; padding: 12px 18px; border-radius: 12px }
+.row:hover, .row.open { border-top-color: #43528a; border-right-color: #43528a; border-bottom-color: #43528a }
+.row-head:hover { background: #1a2340 }
+.chevron { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--sub); border-radius: 50% }
+.row-head:hover .chevron { color: var(--text) }
+.chevron svg { transition: transform .2s }
+.chevron[aria-expanded=true] svg { transform: rotate(180deg) }
+.fold-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows .22s ease }
+.open > .fold-body { grid-template-rows: 1fr }
+.fold-body > div { overflow: hidden; min-height: 0 }
+.fold-in { padding: 14px 18px 18px; border-top: 1px solid var(--line) }
+.fold-in .place { background: var(--bg) }
+.fold-in .two { margin-top: 14px }
+.fold-in .two section { padding: 12px 16px; background: var(--bg); border-radius: 10px }
+.fold-in h3 { margin: 0 0 6px }
+.fold-in .go h3 { color: var(--key) } .fold-in .stop h3 { color: var(--no) }
+.fold-in .named .icon { width: 24px; height: 24px }
+.fold-stat { color: var(--sub); font-size: .9rem; margin: 0 0 10px }
+.fold-stat b { color: var(--text); margin-right: 12px }
+.fold-foot { display: flex; gap: 8px; margin-top: 16px }
+.button { display: inline-block; padding: 10px 16px; border: 1px solid; border-radius: 10px; text-decoration: none }
+.deck-search { display: flex; gap: 12px; align-items: center }
+.deck-search input { width: min(380px, 100%) }
+
+/* 눌러서 여는 카드 */
+[data-press] { cursor: pointer }
+[data-press] [data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: none }
+[data-press]:active { filter: brightness(1.08) }
+.hit[data-press]:hover { border-color: var(--key) }
+.hit summary, .hit details { cursor: auto }
+.hit summary { cursor: pointer; width: fit-content }
+
+/* 모달 */
+html { scrollbar-gutter: stable }
+html.locked { overflow: hidden }
+.modal-back { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: 24px; background: #050812cc; animation: fade .15s }
+.modal { display: flex; flex-direction: column; width: min(1040px, 100%); max-height: calc(100dvh - 48px); background: var(--bg); border: 1px solid #43528a; border-radius: 18px; overflow: hidden; box-shadow: 0 24px 80px #000c; animation: rise .2s ease-out }
+.modal:focus { outline: none }
+.modal-bar { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 22px; border-bottom: 1px solid var(--line) }
+.modal-close { width: 40px; height: 40px; padding: 0; border-radius: 50% }
+.modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 18px 22px 32px }
+.modal-body section { margin-top: 28px }
+.modal-body .two section { margin: 0 }
+.bone { border-radius: 10px; margin-bottom: 14px; background: linear-gradient(90deg, var(--card) 25%, var(--up) 50%, var(--card) 75%) 0 0 / 200% 100%; animation: shine 1.2s linear infinite }
+@keyframes fade { from { opacity: 0 } }
+@keyframes rise { from { opacity: 0; transform: translateY(16px) } }
+@keyframes sheet { from { transform: translateY(100%) } }
+@keyframes shine { to { background-position: -200% 0 } }
+.to-hits { display: none }
+@media (max-width: 860px) {
+  .to-hits { display: block; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9; border-radius: 30px; padding: 12px 22px; white-space: nowrap; box-shadow: 0 8px 24px #000a }
+  .finder-out { scroll-margin-top: 66px }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
 .row-info { flex: 0 0 220px }
 .row-info .deck-title { flex-wrap: nowrap }
 .row-info strong { display: block; line-height: 1.35 }
@@ -272,7 +328,16 @@ td .icons { flex-wrap: nowrap }
 .place-emblems { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px }
 @media (max-width: 760px) {
   .tiers { gap: 8px }
-  .deck.row { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px; border-radius: 10px }
+  .row { border-radius: 10px }
+  .row-head { position: relative; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px }
+  .row-info { padding-right: 24px }
+  .chevron { position: absolute; top: 2px; right: 2px; width: 32px; height: 32px }
+  .fold-in { padding: 10px }
+  .fold-foot > * { flex: 1; text-align: center }
+  .deck-search input { flex: 1 }
+  .modal-back { padding: 0; place-items: end stretch }
+  .modal { width: 100%; height: 94dvh; max-height: none; border-radius: 18px 18px 0 0; border-width: 1px 0 0; animation-name: sheet }
+  .modal-body { padding: 14px 12px 28px }
   .row-info { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0 }
   .row-info .deck-title { min-width: 0; gap: 6px }
   .row-info strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -314,6 +379,8 @@ td .icons { flex-wrap: nowrap }
   .two section { padding: 12px 14px }
   .plain { gap: 10px }
   th, td { padding: 6px 8px }
+  .scroll th:first-child, .scroll td:first-child { position: sticky; left: 0; background: var(--card); z-index: 1 }
+  .top nav a { padding: 8px 5px; font-size: .9rem }
   .numbers { gap: 8px 18px }
   .numbers dd { font-size: 1.2rem }
   input, select { font-size: 16px }
@@ -325,9 +392,8 @@ td .icons { flex-wrap: nowrap }
   section { margin-top: 28px }
   .two, .level, .steps li { grid-template-columns: minmax(0, 1fr) }
   .level, .steps li { gap: 4px }
-  .top .wrap { gap: 14px; min-height: 54px }
+  .top .wrap { gap: 8px; min-height: 50px }
   .logo { font-size: 1.45rem; white-space: nowrap }
-  .top nav a { padding: 8px }
   .tier-row { grid-template-columns: 40px 1fr }
   .tier-mark { font-size: 1.4rem }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); padding: 8px }
