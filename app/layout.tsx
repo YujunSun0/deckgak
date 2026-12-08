@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 
 const costs = (path: string) => [1, 2, 3, 4, 5, 7].map((c): [string, string] => [`${path}?cost=${c}`, `${c}코스트`]);
 const menu = (): Menu[] => [
-  { href: '/', label: recommendOn() ? '덱 찾기' : '홈', sub: [['/', recommendOn() ? '내 상황으로 찾기' : '홈'], ['/decks?view=tile', '한눈에 보는 티어표'], ['/decks?view=list&period=1', '오늘 새로 뜬 덱']] },
+  { href: '/', label: recommendOn() ? '덱 찾기' : '홈', sub: [] },
   { href: '/decks', label: '티어표', sub: [['/decks', '전체 덱'], ['/decks?style=reroll', '리롤 덱'], ['/decks?style=8', '8레벨 덱'], ['/decks?style=9', '9레벨 이상 덱'], ['/decks?view=tile', '간단히 보기'], ['/decks?view=list', '최신 조건순']] },
   { href: '/best', label: '3신기', sub: [['/best', '전체 챔피언'], ...costs('/best')] },
   { href: '/stats', label: '통계', sub: [['/stats', '챔피언'], ['/stats?kind=item', '아이템'], ['/stats?kind=trait', '시너지'], ['/stats?kind=deck', '덱'], ['/stats?kind=wins', '최근 1등 덱']] },

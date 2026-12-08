@@ -16,15 +16,15 @@ export function Nav({ menu }: { menu: Menu[] }) {
       e.preventDefault();
       if (e.key === 'ArrowUp') ((links[i - 1] ?? box.firstElementChild) as HTMLElement).focus();
       else if (links.length) links[Math.min(i + 1, links.length - 1)].focus();
-      else { clearTimeout(timer.current); setOpen(href); requestAnimationFrame(() => requestAnimationFrame(() => box.querySelector<HTMLElement>('.nav-sub a')?.focus())); }
+      else if (menu.find((m) => m.href === href)?.sub.length) { clearTimeout(timer.current); setOpen(href); requestAnimationFrame(() => requestAnimationFrame(() => box.querySelector<HTMLElement>('.nav-sub a')?.focus())); }
     }
   };
   return (
     <nav aria-label="메뉴">{menu.map(({ href, label, sub }) => (
       <div key={href} className="nav-item" onPointerEnter={(e) => { if (e.pointerType === 'mouse') set(href, open ? 0 : 80); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') set('', 150); }}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) { clearTimeout(timer.current); if (open === href) setOpen(''); } }} onKeyDown={(e) => key(e, href)}>
-        <Link href={href} onClick={shut} aria-expanded={open === href} aria-current={(href === '/' ? now === '/' : now.startsWith(href)) ? 'page' : undefined}>{label}</Link>
-        {open === href && <div className="nav-sub"><ul>{sub.map(([to, name]) => <li key={to}><Link href={to} onClick={shut} aria-current={to === location.pathname + location.search + location.hash ? 'page' : undefined}>{name}</Link></li>)}</ul></div>}
+        <Link href={href} onClick={shut} aria-expanded={sub.length ? open === href : undefined} aria-current={(href === '/' ? now === '/' : now.startsWith(href)) ? 'page' : undefined}>{label}</Link>
+        {sub.length > 0 && open === href && <div className="nav-sub"><ul>{sub.map(([to, name]) => <li key={to}><Link href={to} onClick={shut} aria-current={to === location.pathname + location.search + location.hash ? 'page' : undefined}>{name}</Link></li>)}</ul></div>}
       </div>
     ))}</nav>
   );
