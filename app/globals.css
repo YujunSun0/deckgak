@@ -127,8 +127,6 @@ select { padding: 6px 10px }
 button { font: inherit; color: inherit; cursor: pointer; background: var(--up); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px }
 button:hover { border-color: var(--sub) }
 .primary { background: var(--key); color: var(--key-ink); border-color: var(--key); font-weight: 700 }
-.ghost { white-space: nowrap }
-.ghost[aria-pressed=true] { border-color: var(--key); color: var(--key) }
 .link { background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; color: var(--sub); font-size: .9rem }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px }
 .filter { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card) }

@@ -3,7 +3,7 @@ import { one, type Query } from '@/components/filter';
 import { Finder } from '@/components/finder';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, statPatch, videoDecks, when } from '@/lib/decks';
+import { allDecks, byNewest, byTier, statPatch, when } from '@/lib/decks';
 import { nextPatch } from '@/lib/notes';
 import { finderData, recommendOn } from '@/lib/recommend';
 
@@ -16,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   return (
     <>
       <div className="head hero"><h1>지금 무슨 덱 각이지?</h1><Link href="/patch">{next ? `다음 패치 ${next.patch} · ${next.dday}` : '패치노트'}</Link></div>
-      {recommendOn() && <Finder {...finderData(await videoDecks())} initial={text} />}
+      {recommendOn() && <Finder {...finderData(decks)} initial={text} />}
       <section>
         <div className="head"><h2>덱 티어표</h2><Link href="/decks">모두 보기</Link></div>
         {tiers[0] ? <p className="sub">패치 {await statPatch()} · 실제 게임에서 많이 쓰는 덱 · {when(tiers[0].stat!.calculated_at)} 집계</p> : <p className="sub">티어를 매길 전적이 아직 부족해요.</p>}

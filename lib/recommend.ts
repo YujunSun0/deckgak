@@ -11,10 +11,12 @@ const recipes = recipeData as unknown as Record<string, string[]>;
 const parts = [...new Set(Object.values(recipes).flat())];
 const icon = (name: string) => ({ name, icon: iconOf('item', name) ?? '' });
 
+// 같은 덱을 다룬 영상은 한 덱으로 합쳐져 있어서 추천에 한 번만 나온다.
 // 덱 찾기는 누르는 즉시 바뀌도록 화면에서 계산한다. 계산에 필요한 것만 보낸다.
 export function finderData(all: Deck[]) {
-  const decks: FinderDeck[] = all.filter((d) => d.status === 'approved').sort(byTier).map((d) => ({
-    id: d.id, meta: d.meta, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier ? d.stat.avg_place : null, final: { core: d.final?.core ?? [] },
+  const decks: FinderDeck[] = all.map((d) => ({ ...d, sources: d.sources.filter((s) => Date.now() - +s.published_at <= 7 * 86_400_000) }))
+    .filter((d) => d.status === 'approved' && d.sources.length > 0).sort(byTier).map((d) => ({
+    id: d.id, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier ? d.stat.avg_place : null, final: { core: d.final?.core ?? [] },
     units: d.final?.levels.find((l) => l.level === 8)?.units ?? d.final?.levels[0]?.units ?? [],
     sources: d.sources.map((s) => ({
       video_id: s.video_id, channel: s.channel, published_at: +s.published_at, patch: s.patch,

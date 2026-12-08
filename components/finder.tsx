@@ -15,14 +15,9 @@ type Source = {
     boards: { units: string[]; optional: string[] }[]; steps: { stage: string | null; action: string }[];
   };
 };
-export type FinderDeck = { id: string; meta: string | null; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
+export type FinderDeck = { id: string; name: string; tier: string | null; avg: number | null; final: { core: string[] }; units: string[]; sources: Source[] };
 type Hit = { deck: FinderDeck; route: Route; source: Source; fit: number; met: string[]; partly: string[]; missing: string[]; unknown: string[] };
 type Props = { decks: FinderDeck[]; recipes: Record<string, string[]>; patch: string; terms: Terms; parts: Pick[]; made: Pick[]; champions: Pick[]; generic: Pick[]; initial: string };
-type Recognition = {
-  lang: string; interimResults: boolean; start(): void; abort(): void;
-  onresult: (e: { results: { [i: number]: { [i: number]: { transcript: string } } } }) => void;
-  onerror: (e: { error: string }) => void; onend: () => void;
-};
 
 const EMPTY: Situation = { items: [], units: [], stage: null, unknown: [] };
 const KEEP = 'deckgak-finder';
@@ -45,9 +40,6 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
   const [tab, setTab] = useState<'unit' | 'made'>('unit');
   const [cost, setCost] = useState(0);
   const [notice, setNotice] = useState('');
-  const [voice, setVoice] = useState<'none' | 'ready' | 'on'>('none');
-  const rec = useRef<Recognition | null>(null);
-  const heard = useRef<(t: string) => void>(() => {});
 
   const icons = useMemo(() => new Map([...parts, ...made, ...champions, ...generic].map((p) => [p.name, p])), [parts, made, champions, generic]);
   const unitNames = useMemo(() => new Set([...champions, ...generic].map((c) => c.name)), [champions, generic]);
@@ -102,29 +94,8 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
       setNotice(n.unknown.length ? `못 알아들은 말: ${n.unknown.join(', ')}` : '');
     } else if (suggest[0] && t === text) { add(suggest[0]); setText(''); } else if (t.trim()) setNotice(`“${t.trim()}”에 맞는 이름이 없어요.`);
   };
-  useEffect(() => { heard.current = addText; });
   const dropItem = (name: string) => setS((o) => { const i = o.items.indexOf(name); return { ...o, items: o.items.filter((_, j) => j !== i) }; });
   const dropUnit = (name: string) => setS((o) => ({ ...o, units: o.units.flatMap((u) => (u.name !== name ? [u] : (u.count ?? 1) > 1 ? [{ ...u, count: u.count! - 1 }] : [])) }));
-
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-    const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!R) return;
-    const r = new R();
-    r.lang = 'ko-KR';
-    r.interimResults = false;
-    r.onresult = (e) => heard.current(e.results[0][0].transcript);
-    r.onerror = (e) => { if (e.error !== 'aborted') setNotice('음성을 알아듣지 못했어요. 마이크 권한을 확인해 주세요.'); };
-    r.onend = () => setVoice('ready');
-    rec.current = r;
-    setVoice('ready');
-    return () => r.abort();
-  }, []);
-  const talk = () => {
-    if (voice === 'on') { rec.current?.abort(); return; }
-    setNotice('');
-    try { rec.current?.start(); setVoice('on'); } catch { setVoice('ready'); }
-  };
 
   // 휴대폰에서는 결과가 고르는 칸 아래에 있어서, 결과가 안 보일 때 알려주는 버튼을 띄운다.
   const out = useRef<HTMLDivElement>(null);
@@ -160,7 +131,6 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
         <div className="finder-head"><h2>내 상황</h2>{(picked || s.stage) && <button type="button" className="link" onClick={() => { setS(EMPTY); setNotice(''); }}>모두 지우기</button>}</div>
         <form onSubmit={(e) => { e.preventDefault(); addText(text); }}>
           <input aria-label="아이템이나 챔피언 찾기" value={text} maxLength={200} onChange={(e) => { setText(e.target.value); setNotice(''); }} placeholder="구인수, 카이사 2장, ㅋㅇㅅ" autoComplete="off" />
-          {voice !== 'none' && <button type="button" className="ghost" aria-pressed={voice === 'on'} onClick={talk}>{voice === 'on' ? '듣는 중…' : '말하기'}</button>}
         </form>
         {suggest.length > 0 && <div className="suggest" role="group" aria-label="찾은 이름">{suggest.map((n) => <button type="button" key={n} onClick={() => { add(n); setText(''); }}><img src={icons.get(n)!.icon} alt="" className="icon" width={24} height={24} />{n}</button>)}</div>}
         <p className="warn" role="status">{notice}</p>
@@ -210,7 +180,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
             </Press>
           );
         })}
-        {!hits.length && decks.filter((d, i) => d.tier && (!d.meta || decks.findIndex((o) => o.meta === d.meta) === i)).slice(0, 4).map((d) => (
+        {!hits.length && decks.filter((d) => d.tier).slice(0, 4).map((d) => (
           <Press key={d.id} href={`/decks/${d.id}`} className="card hit">
             <div className="deck-title"><TierMark t={d.tier} /><Link href={`/decks/${d.id}`} scroll={false}><strong>{d.name}</strong></Link>{d.avg !== null && <span className="sub">평균 {d.avg.toFixed(2)}등</span>}</div>
             {line(d.units)}

@@ -27,7 +27,8 @@ function test(c, s, recipes) {
     if (c.names.length) return Math.min(1, make(s.items, c.names, recipes).length / needed(c));
     const kind = /AP|에이피|주문력/i.test(c.text) ? AP : /AD|에이디|공격력/i.test(c.text) ? AD : /탱|방템/.test(c.text) ? TANK : null;
     if (!kind) return null;
-    const parts = s.items.flatMap((i) => [i, ...(recipes[i] ?? [])]);
+    // 상징은 이미 완성된 것이라 AP, AD 재료로 치지 않는다.
+    const parts = s.items.flatMap((i) => (/상징$/.test(i) ? [] : [i, ...(recipes[i] ?? [])]));
     const n = (list) => parts.filter((i) => list.includes(i)).length;
     if (kind === TANK) return n(TANK) ? 1 : 0;
     // "AP템이 주로"처럼 쏠림을 말하므로 공격 재료 중 비율로 본다.
@@ -113,5 +114,6 @@ export function recommend(s, decks, { recipes, patch, now = Date.now() }) {
     const samePatch = d.sources.some((x) => x.patch === patch);
     out.push({ deck: d, ...best, score: best.fit * fresh * (samePatch ? 1 : 0.3) });
   }
-  return out.filter((x) => x.fit >= MIN_FIT - 1e-9).sort((a, b) => b.score - a.score).slice(0, 3);
+  // 부족한 조건이 있는 덱은 아래로 내린다.
+  return out.filter((x) => x.fit >= MIN_FIT - 1e-9).sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.score - a.score).slice(0, 3);
 }
