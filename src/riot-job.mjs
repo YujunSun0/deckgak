@@ -2,6 +2,7 @@
 import { currentPatch, patchAt, patchList, patchStart } from './patch.mjs';
 import { ladder, riot } from './riot.mjs';
 import { cosine } from './meta.mjs';
+import { tierChanges } from './changes.mjs';
 import { generalStats, rankDecks } from './stats.mjs';
 
 const RANKED = 1100;
@@ -86,6 +87,8 @@ export async function calculate(sql) {
   const src = await sql`select d.id, d.name, d.carry, s.detail from decks d join deck_sources s on s.deck_id = d.id where d.status <> 'rejected' and s.status <> 'rejected' order by d.id, s.id`;
   const decks = [...Map.groupBy(src, (r) => r.id).values()].map((r) => ({ id: r[0].id, name: r[0].name, carry: r[0].carry, details: r.map((x) => x.detail) }));
   const { metas, ranked } = rankDecks(games, decks);
+  const list = () => sql`select id, name, patch, case when late then null else tier end tier, avg_place from meta_decks where active`;
+  const before = await list();
   const master = games.filter((g) => g.band === 'MASTER+');
   await sql.begin(async (tx) => {
     await tx`delete from stats where patch = ${patch}`;
@@ -105,5 +108,7 @@ export async function calculate(sql) {
   });
   // 지난 패치 전적은 현재 패치 표본이 쌓이면 필요 없다. 용량을 아끼려고 60일 뒤 지운다.
   await sql`delete from matches where played_at < now() - interval '60 days'`;
-  return { games: games.length, metas: metas.length, decks: ranked.length, linked: ranked.filter((r) => r.meta >= 0).length, tiers: Object.fromEntries([...Map.groupBy(metas, (r) => r.tier ?? '표본 부족')].map(([k, v]) => [k, v.length])) };
+  // 패치가 바뀐 날은 비교가 무의미하다.
+  const changes = before.length && before.every((d) => d.patch === patch) ? tierChanges(before, await list()) : null;
+  return { patch, changes, games: games.length, metas: metas.length, decks: ranked.length, linked: ranked.filter((r) => r.meta >= 0).length, tiers: Object.fromEntries([...Map.groupBy(metas, (r) => r.tier ?? '표본 부족')].map(([k, v]) => [k, v.length])) };
 }

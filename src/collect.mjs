@@ -38,7 +38,7 @@ export function pick(rows, limit = 20, reserved = 15) {
   return [...chosen, ...rest.slice(0, Math.max(0, limit - chosen.length))].slice(0, limit);
 }
 
-async function nextVideos(sql, limit) {
+export async function nextVideos(sql, limit) {
   const rows = await sql`select v.*, c.name channel, c.status = 'registered' registered from videos v join channels c on c.id = v.channel_id
     where v.status in ('queued', 'processing', 'failed') and v.attempts < 3 and v.published_at > now() - interval '7 days' and c.status <> 'blocked'
     order by v.score desc, v.published_at desc`;
@@ -107,7 +107,7 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
   const alive = new Set(MODELS);
   const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
   const itemWarning = games.length ? createMatcher(games).itemWarning : null;
-  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [] };
+  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [], videos: [] };
   const check = async (id, usedModel) => {
     const model = MODELS.find((m) => m !== usedModel && alive.has(m));
     if (!model) return;
@@ -126,6 +126,7 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
     await check(v.id, v.model);
   }
   const queue = await nextVideos(sql, limit);
+  // 대시보드에서 어떤 영상이 어떻게 됐는지 볼 수 있게 남긴다.
   while (queue.length && alive.size && Date.now() < until) {
     const v = queue[0], model = MODELS.find((m) => alive.has(m));
     try {
@@ -134,10 +135,11 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
       queue.shift();
       sum.extracted++;
       sum.decks += lines.filter((l) => /^(새 덱|합침)/.test(l)).length;
+      sum.videos.push({ id: v.id, model, lines: lines.map((l) => l.trim()) });
       lines.forEach((l) => log(`  ${l}`));
       await check(v.id, model);
     } catch (e) {
-      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { queue.shift(); sum.failed++; log(`  실패: ${e.message}`); }
+      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { queue.shift(); sum.failed++; sum.videos.push({ id: v.id, model, error: String(e.message).slice(0, 200) }); log(`  실패: ${e.message}`); }
     }
   }
   return sum;

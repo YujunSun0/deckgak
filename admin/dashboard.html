@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>덱각 수집 대시보드</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#14161a);--card:light-dark(#fff,#1d2026);--line:light-dark(#dde1e7,#343943);--sub:light-dark(#5b6472,#a0a8b5);--main:light-dark(#1f5fd0,#7fabff);--bar:light-dark(#3f78dc,#5d8ee8);--ok:light-dark(#157347,#4cc38a);--no:light-dark(#c02b2b,#ff8080);--warn:light-dark(#9a5b00,#f0b45a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:15px/1.6 Pretendard,"Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+a{color:var(--main)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
+header>div,main{max-width:1120px;margin:0 auto;padding:10px 20px}
+header>div{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+h1{font-size:1.1rem;margin:0}
+.day{margin-left:auto;display:flex;gap:6px;align-items:center}
+.day input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+section{margin:26px 0}
+h2{font-size:1.15rem;margin:0 0 4px}
+h3{font-size:1rem;margin:0}
+p{margin:4px 0}
+.sub{color:var(--sub);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.tiles .card{margin:0}
+.tiles b{display:block;font-size:1.7rem;line-height:1.3}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:10px;counter-reset:n}
+.flow .card{position:relative;margin:0;padding:14px}
+.flow .card:not(:last-child)::after{content:'→';position:absolute;right:-18px;top:50%;translate:0 -50%;color:var(--sub)}
+.flow b{font-size:1.4rem}
+.flow p{font-size:.87rem;color:var(--sub)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;font-size:.83rem;white-space:nowrap}
+.tag.ok{color:var(--ok);border-color:var(--ok)}.tag.no{color:var(--no);border-color:var(--no)}.tag.warn{color:var(--warn);border-color:var(--warn)}
+.alert{border-color:var(--warn)}
+.alert ul{margin:4px 0;padding-left:20px}
+.video{display:grid;grid-template-columns:160px 1fr;gap:16px}
+.video img{width:100%;border-radius:8px;display:block}
+.deck{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.effect{border-left:3px solid var(--main);padding:2px 10px;margin:8px 0}
+summary{cursor:pointer;color:var(--sub);font-size:.92rem;margin-top:4px}
+.got{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin-top:8px;font-size:.92rem}
+.got dt{color:var(--sub)}.got dd{margin:0}.got ul{margin:0;padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sub);font-weight:500}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px}
+.charts .card{margin:0}
+.bars{display:flex;gap:4px;align-items:flex-end;margin-top:8px}
+.bars button{flex:1;min-width:0;padding:0;border:0;background:none;display:grid;justify-items:center;gap:3px;font-size:.72rem;color:var(--sub)}
+.bars button{white-space:nowrap}
+.bars i{width:100%;max-width:20px;border-radius:4px 4px 0 0;background:var(--bar)}
+.bars button[aria-pressed=true]{color:var(--main);font-weight:700}
+.bars button:hover i{filter:brightness(1.2)}
+@media(max-width:860px){.flow{grid-template-columns:1fr}.flow .card:not(:last-child)::after{content:'↓';right:50%;top:auto;bottom:-24px;translate:50% 0}.video{grid-template-columns:1fr}.video img{max-width:220px}.got{grid-template-columns:1fr}.day{margin-left:0}header>div,main{padding:10px 14px}}
+</style>
+<header><div><h1>수집 대시보드</h1><a href="/">덱 검수</a><div class="day"><button id="prev" aria-label="전날">◀</button><input id="date" type="date" aria-label="날짜"><button id="next" aria-label="다음 날">▶</button><button id="now">오늘</button></div></div></header>
+<main id="main"><p>불러오는 중…</p></main>
+<script>
+const $ = (id) => document.getElementById(id);
+// 글자는 항상 텍스트로 넣어 영상 제목 등에 섞인 코드가 실행되지 않게 한다.
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k.startsWith('on') || k in e) e[k] = v; else e.setAttribute(k, v); }
+  e.append(...kids.flat(3).filter((x) => x !== null && x !== undefined && x !== false));
+  return e;
+}
+const time = (t) => new Date(t).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
+const when = (t) => new Date(t).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const len = (s) => `${Math.floor(s / 60)}분 ${s % 60}초`;
+const label = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`;
+const yt = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+const link = (id, title) => el('a', { href: yt(id), target: '_blank', rel: 'noopener' }, title);
+const tag = (text, cls = '') => el('span', { className: `tag ${cls}` }, text);
+const sub = (...x) => el('p', { className: 'sub' }, ...x);
+const section = (title, note, ...kids) => el('section', {}, el('h2', {}, title), note ? sub(note) : null, ...kids);
+const table = (heads, rows) => el('div', { className: 'card scroll' }, el('table', {}, el('thead', {}, el('tr', {}, heads.map((h) => el('th', {}, h)))), el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c) => el('td', {}, c)))))));
+
+const STATUS = { approved: ['사이트에 반영됨', 'ok'], pending: ['검수 대기', 'warn'], rejected: ['거절함', 'no'] };
+const CHECK = { approve: ['자동 점검 통과', 'ok'], trim: ['틀린 내용 빼고 통과', 'warn'], hold: ['자동 점검 보류', 'no'] };
+let D = null;
+
+function alerts() {
+  const t = D.totals, list = [];
+  const daily = D.runs.filter((r) => r.job === 'daily'), quota = daily.some((r) => r.summary?.analyze?.quota?.length);
+  for (const r of D.runs) if (r.error) list.push([`${r.job === 'daily' ? '영상 수집' : '전적 수집'}이 실패했어요: ${r.error}`]);
+  for (const r of D.runs) if (!r.finished_at && Date.now() - Date.parse(r.started_at) > 2 * 3600e3) list.push(['끝나지 않고 멈춘 작업이 있어요.']);
+  if (D.runs.some((r) => r.job === 'riot' && r.summary?.key)) list.push(['라이엇 키가 없거나 만료돼 새 전적을 못 모았어요. 모아둔 전적으로만 계산했어요.']);
+  if (quota) list.push([`무료 AI 한도에 걸려 분석을 멈춘 적이 있어요. 남은 영상은 다음 실행 때 이어서 해요.`]);
+  if (t.expiring) list.push([`분석 대기 중 ${t.expiring}개는 하루 안에 분석하지 못하면 올라온 지 7일이 넘어 건너뛰어요.`]);
+  if (t.sources.pending) list.push([`검수를 기다리는 덱이 ${t.sources.pending}개 있어요. `, el('a', { href: '/' }, '검수하러 가기')]);
+  return list.length ? el('div', { className: 'card alert' }, el('h3', {}, '확인할 것'), el('ul', {}, list.map((x) => el('li', {}, x)))) : null;
+}
+
+function summary() {
+  const src = D.analyzed.flatMap((v) => v.sources), games = D.runs.reduce((a, r) => a + (r.summary?.matches?.saved ?? 0), 0);
+  const tiles = [['새로 찾은 영상', `${D.found.length}개`, `분석할 만한 영상 ${D.found.filter((v) => v.status !== 'skipped').length}개`], ['AI가 분석한 영상', `${D.analyzed.length}개`, `덱 ${src.length}개를 찾음`], ['그중 새로운 덱', `${src.filter((s) => s.is_new).length}개`, `있던 덱에 더해진 것 ${src.filter((s) => !s.is_new).length}개`], ['사이트에 반영', `${src.filter((s) => s.status === 'approved').length}개`, `검수 대기 ${src.filter((s) => s.status === 'pending').length}개`], ['새로 모은 전적', `${games.toLocaleString()}판`, '라이엇 게임 결과']];
+  return section(`${label(D.day)}에 한 일`, null, el('div', { className: 'tiles' }, tiles.map(([a, b, c]) => el('div', { className: 'card' }, el('span', { className: 'sub' }, a), el('b', {}, b), sub(c)))));
+}
+
+function flow() {
+  const t = D.totals;
+  const steps = [
+    ['1. 찾기', `${t.found}개`, '매일 새벽 4시 47분, 유튜브에서 "롤체" 같은 말로 최근 7일 영상을 찾아요.'],
+    ['2. 거르기', `${t.skipped}개 제외`, `너무 짧거나 긴 영상, 생방송, 덱 이야기가 없는 영상을 빼요. ${t.waiting}개가 분석을 기다려요.`],
+    ['3. AI 분석', `${t.done}개 완료`, 'Gemini가 영상을 보고 덱, 가는 조건, 포기 조건, 아이템, 배치를 뽑아요. 다른 모델이 다시 맞는지 점검해요.'],
+    ['4. 검수', `${t.sources.approved}개 승인`, `직접 승인해야 사이트에 나와요. 대기 ${t.sources.pending}개, 거절 ${t.sources.rejected}개예요.`],
+    ['5. 사이트', `덱 ${t.site.decks}개`, `라이엇 전적 ${t.match.n.toLocaleString()}판(${t.patch})에서 찾은 덱에 영상 내용을 붙여요. 지금 ${t.site.explained}개 덱에 공략이 있어요.`],
+  ];
+  return section('데이터가 쌓이는 과정', '지금까지 쌓인 전체 숫자예요.', el('div', { className: 'flow' }, steps.map(([a, b, c]) => el('div', { className: 'card' }, el('h3', {}, a), el('b', {}, b), el('p', {}, c)))));
+}
+
+const KEYS = [
+  ['go_routes', '이러면 간다', (x) => x.summary], ['stop_conditions', '이러면 포기', (x) => x.text],
+  ['core_items', '핵심 아이템', (x) => `${x.champion}: ${x.items.join(', ')}`],
+  ['boards', '배치', (x) => `${x.kind}${x.level ? ` ${x.level}레벨` : ''}: ${x.units.join(', ')}`],
+  ['augments', '증강', (x) => `${x.name}${x.recommend ? '' : ' (피하기)'}${x.reason ? ` - ${x.reason}` : ''}`],
+  ['item_moves', '아이템 옮기기', (x) => `${x.when}: ${x.from} → ${x.to}`], ['steps', '운영', (x) => `${x.stage ? `${x.stage} ` : ''}${x.action}`],
+];
+function deckOf(s) {
+  const has = KEYS.map(([k, n, f]) => [n, (s.detail[k] ?? []).map(f)]).filter((x) => x[1].length), count = has.map(([n, l]) => `${n} ${l.length}개`).join(', ');
+  const ck = s.check_result, removed = ck?.removed ?? [], [st, cls] = STATUS[s.status];
+  const site = s.meta_id ? el('a', { href: `http://127.0.0.1:3000/decks/m${s.meta_id}`, target: '_blank', rel: 'noopener' }, `${s.tier ? `${s.tier}티어 ` : ''}${s.meta}`) : null;
+  const effect = s.status === 'approved'
+    ? site ? ['사이트의 ', site, ' 덱에 이 내용이 더해졌어요.'] : ['전적에서 같은 덱을 못 찾아, 영상에만 있는 덱으로 나와요.']
+    : s.status === 'pending' ? ['아직 사이트에 안 나와요. 승인하면 ', site ?? '새 덱으로', site ? ' 덱에 더해져요.' : ' 나와요.'] : ['거절해서 사이트에 안 나와요.'];
+  return el('div', { className: 'deck' },
+    el('div', { className: 'head' }, el('h3', {}, s.detail.deck_name), tag(s.is_new ? '새 덱' : `있던 덱에 더함: ${s.deck}`), tag(st, cls), ck && CHECK[ck.decision] ? tag(...CHECK[ck.decision]) : null),
+    el('p', { className: 'effect' }, effect),
+    el('details', {}, el('summary', {}, `뽑은 내용: ${count || '없음'}`),
+      el('dl', { className: 'got' }, has.flatMap(([n, l]) => [el('dt', {}, n), el('dd', {}, el('ul', {}, l.map((x) => el('li', {}, x))))])),
+      ck?.reason ? sub(`점검 의견: ${ck.reason}`) : null,
+      removed.length ? [sub('점검에서 뺀 내용'), el('ul', {}, removed.map((x) => el('li', {}, `${x.text}${x.reason ? ` (${x.reason})` : ''}`)))] : null,
+      s.warnings?.length ? sub(`확인 필요: ${s.warnings.join(', ')}`) : null));
+}
+function analyzed() {
+  if (!D.analyzed.length) return section('분석한 영상', null, el('div', { className: 'card' }, '이날 분석한 영상이 없어요.'));
+  return section('분석한 영상', '덱마다 "뽑은 내용"을 누르면 AI가 무엇을 읽어냈는지 볼 수 있어요.', D.analyzed.map((v) => el('article', { className: 'card video' },
+    el('a', { href: yt(v.id), target: '_blank', rel: 'noopener', tabIndex: -1 }, el('img', { src: `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`, alt: '', loading: 'lazy' })),
+    el('div', {}, el('h3', {}, link(v.id, v.title)), sub([v.channel, len(v.duration_sec), `${when(v.published_at)} 올라옴`, v.score !== null && `점수 ${v.score}`, v.model, v.checked_at ? null : '점검 전'].filter(Boolean).join(' · ')),
+      v.sources.length ? [v.sources.slice(0, 2).map(deckOf), v.sources.length > 2 ? el('details', { className: 'deck' }, el('summary', {}, `덱 ${v.sources.length - 2}개 더 보기`), v.sources.slice(2).map(deckOf)) : null] : sub('이 영상에서는 덱을 찾지 못했어요.')))));
+}
+
+// 이날 분석한 영상의 내용이 사이트의 어느 덱에 더해졌는지
+function gained() {
+  const by = new Map();
+  for (const s of D.analyzed.flatMap((v) => v.sources)) if (s.status === 'approved' && s.meta_id) by.set(s.meta_id, [...(by.get(s.meta_id) ?? []), s]);
+  const sum = (l, k) => l.reduce((a, s) => a + (s.detail[k]?.length ?? 0), 0);
+  return el('div', {}, el('h3', { style: 'margin-top:10px' }, '영상 내용이 더해진 사이트 덱'), by.size ? el('details', { open: by.size <= 6 }, el('summary', {}, `덱 ${by.size}개`), table(['사이트 덱', '가는 조건', '포기 조건', '핵심 템', '증강', '운영'], [...by].sort((a, b) => b[1].length - a[1].length).map(([id, l]) => [el('a', { href: `http://127.0.0.1:3000/decks/m${id}`, target: '_blank', rel: 'noopener' }, l[0].meta), ...['go_routes', 'stop_conditions', 'core_items', 'augments', 'steps'].map((k) => sum(l, k) ? `+${sum(l, k)}` : '-')]))) : el('div', { className: 'card' }, '이날 분석해서 사이트에 더해진 내용이 없어요.'));
+}
+
+function changes() {
+  const runs = D.runs.filter((r) => r.job === 'riot' && r.summary?.stats), withLog = runs.filter((r) => r.summary.stats.changes);
+  const rows = [];
+  for (const r of withLog) {
+    const c = r.summary.stats.changes, t = (x) => x ?? '티어 없음';
+    for (const x of c.moved) rows.push([time(r.started_at), x.name, `${t(x.from)} → ${t(x.to)}`, `평균 ${x.avgFrom.toFixed(2)}등 → ${x.avg.toFixed(2)}등`]);
+    for (const x of c.added) rows.push([time(r.started_at), x.name, `새로 등장 (${t(x.tier)})`, `평균 ${x.avg.toFixed(2)}등`]);
+    for (const x of c.gone) rows.push([time(r.started_at), x.name, `티어표에서 빠짐 (${t(x.tier)})`, '']);
+  }
+  const DEC = { approved: '승인', edited: '고쳐서 승인', rejected: '거절', reopened: '되돌림' };
+  return section('그래서 바뀐 것', '영상 내용이 더해진 덱, 전적을 다시 계산해 달라진 티어, 직접 검수한 기록이에요.',
+    gained(),
+    el('h3', { style: 'margin-top:16px' }, '티어표 변화'),
+    rows.length ? table(['시각', '덱', '변화', '성적'], rows) : el('div', { className: 'card' }, withLog.length ? '티어표에서 달라진 것이 없어요.' : runs.length ? '이날은 변화를 기록하기 전이라 볼 수 없어요. 다음 실행부터 나와요.' : '이날은 전적을 계산하지 않았어요.'),
+    D.reviews.length ? el('details', {}, el('summary', {}, `검수 기록 ${D.reviews.length}건`), table(['시각', '덱', '결정', '영상'], D.reviews.map((r) => [time(r.created_at), r.deck, DEC[r.decision] ?? r.decision, r.video ?? '']))) : null);
+}
+
+function runs() {
+  const text = (r) => {
+    const s = r.summary ?? {}, out = [];
+    if (s.find) out.push(`검색 ${s.find.found}개 중 새 영상 ${s.find.queued + s.find.skipped}개 (분석 대상 ${s.find.queued}개)`);
+    if (s.analyze) out.push(`분석 ${s.analyze.extracted}개, 덱 ${s.analyze.decks}개, 점검 ${s.analyze.checked}개${s.analyze.failed ? `, 실패 ${s.analyze.failed}개` : ''}`);
+    if (s.analyze?.quota?.length) out.push(`무료 한도 도달: ${s.analyze.quota.join(', ')}`);
+    for (const v of s.analyze?.videos ?? []) if (v.error) out.push(`실패 ${v.id}: ${v.error}`);
+    if (s.tidy?.expiredDecks) out.push(`7일 지난 덱 ${s.tidy.expiredDecks}개 만료`);
+    if (s.matches) out.push(`새 전적 ${s.matches.saved}판`);
+    if (s.imported) out.push(`가져온 전적 ${s.imported}판`);
+    if (s.ranking) out.push(`랭킹 ${s.ranking}명`);
+    if (s.stats?.games) out.push(`전적 ${s.stats.games.toLocaleString()}판으로 덱${s.stats.metas ? ` ${s.stats.metas}개` : ''} 계산`);
+    if (s.key) out.push('라이엇 키 없음 또는 만료');
+    if (r.error) out.push(r.error);
+    return out.length ? el('div', {}, out.map((x) => el('div', {}, x))) : '';
+  };
+  const took = (r) => r.finished_at ? `${Math.max(1, Math.round((Date.parse(r.finished_at) - Date.parse(r.started_at)) / 60000))}분` : '진행 중';
+  return section('실행 기록', null, D.runs.length ? table(['시작', '작업', '걸린 시간', '결과', '내용'], D.runs.map((r) => [time(r.started_at), r.job === 'daily' ? '영상 수집' : '전적 수집', took(r), r.ok === null ? '진행 중' : r.ok ? tag('성공', 'ok') : tag('실패', 'no'), text(r)])) : el('div', { className: 'card' }, '이날은 실행한 작업이 없어요.'));
+}
+
+function lists() {
+  const t = D.totals, ST = { queued: '분석 대기', processing: '분석 중', done: '분석함', failed: '분석 실패' };
+  return section('영상 목록', null,
+    el('details', { className: 'card' }, el('summary', {}, `다음에 분석할 영상 (${t.waiting}개 중 앞의 ${t.next.length}개)`), table(['점수', '제목', '채널', '올라온 때'], t.next.map((v) => [String(v.score ?? ''), link(v.id, v.title), v.channel, when(v.published_at)]))),
+    el('details', { className: 'card' }, el('summary', {}, `${label(D.day)}에 찾은 영상 ${D.found.length}개와 처리 결과`), D.found.length ? table(['점수', '제목', '채널', '결과'], D.found.map((v) => [String(v.score ?? ''), link(v.id, v.title), v.channel, v.status === 'skipped' ? `제외: ${v.skip_reason}` : ST[v.status] + (v.error ? ` (${v.error})` : '')])) : null),
+    el('details', { className: 'card' }, el('summary', {}, `제외한 이유별 영상 수 (전체 ${t.skipped}개)`), table(['이유', '영상 수'], t.skips.map((x) => [x.reason, `${x.n}개`]))),
+    sub('점수: 등록한 채널 3점, 제목이나 설명에 "각, 템, 상징, 리롤"이 있으면 2점, 제목에 덱이나 챔피언 이름이 있으면 2점, 하루 안에 올라왔으면 2점(3일 안은 1점). 4점부터 분석해요.'));
+}
+
+function charts() {
+  const h = D.totals.history;
+  const one = (name, key, unit) => {
+    const max = Math.max(1, ...h.map((x) => x[key]));
+    return el('div', { className: 'card' }, el('h3', {}, name), el('div', { className: 'bars' }, h.map((x) => el('button', { title: `${label(x.day)} ${x[key]}${unit}`, 'aria-label': `${label(x.day)} ${x[key]}${unit}`, 'aria-pressed': String(x.day === D.day), onclick: () => go(x.day) }, x[key] ? String(x[key]) : '', el('i', { style: `height:${x[key] ? Math.max(3, Math.round(x[key] / max * 70)) : 1}px` }), String(Number(x.day.slice(8)))))));
+  };
+  return section('최근 14일', '막대를 누르면 그날로 이동해요.', el('div', { className: 'charts' }, one('분석한 영상', 'analyzed', '개'), one('찾아낸 덱', 'decks', '개'), one('찾은 영상', 'found', '개'), one('모은 전적', 'games', '판')));
+}
+
+function draw() {
+  $('date').value = D.day; $('date').max = D.today;
+  $('next').disabled = $('now').disabled = D.day >= D.today;
+  $('main').replaceChildren(...[alerts(), summary(), flow(), changes(), analyzed(), runs(), lists(), charts()].filter(Boolean));
+}
+let turn = 0;
+async function go(day, push = true) {
+  const me = ++turn;
+  try {
+    const r = await fetch(`/api/dashboard?day=${encodeURIComponent(day ?? '')}`), j = await r.json();
+    if (me !== turn) return;
+    if (!r.ok) throw new Error(j.error);
+    D = j;
+    if (push && day) history.pushState(null, '', `#${D.day}`);
+    draw();
+  } catch (e) {
+    if (me === turn) $('main').replaceChildren(el('p', {}, e instanceof TypeError ? '관리자 프로그램이 꺼져 있어요. 터미널에서 npm run admin을 실행해 주세요.' : '불러오지 못했어요. 터미널의 오류를 확인해 주세요.'));
+  }
+}
+const shift = (n) => go(new Date(Date.parse(D.day) + n * 86400000).toISOString().slice(0, 10));
+$('prev').onclick = () => D && shift(-1);
+$('next').onclick = () => D && shift(1);
+$('now').onclick = () => D && go(D.today);
+$('date').onchange = (e) => e.target.value && go(e.target.value);
+addEventListener('popstate', () => go(location.hash.slice(1), false));
+go(location.hash.slice(1), false);
+</script>
+</html>

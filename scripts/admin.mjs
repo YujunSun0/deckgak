@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { sql } from '../src/db.mjs';
 import { createMatcher } from '../src/boards.mjs';
+import { isDay, loadDay, loadTotals, today } from '../src/dashboard.mjs';
 import { currentPatch } from '../src/patch.mjs';
 import { load, markDifferent, merge, review, split, UserError } from '../src/review.mjs';
 
@@ -58,6 +59,13 @@ const server = http.createServer(async (req, res) => {
       const s = await load(sql);
       return send(200, { ...s, sources: s.sources.map((x) => ({ ...x, match: fromMatches(x) })) });
     }
+    if (req.method === 'GET' && req.url === '/dashboard') return send(200, await readFile(new URL('../admin/dashboard.html', import.meta.url)), 'text/html');
+    const ask = req.method === 'GET' && req.url.startsWith('/api/dashboard?') ? new URL(req.url, 'http://localhost').searchParams.get('day') : null;
+    if (ask !== null) {
+      const day = isDay(ask) ? ask : today();
+      const [totals, data] = await Promise.all([loadTotals(sql), loadDay(sql, day)]);
+      return send(200, { day, today: today(), totals, ...data });
+    }
     const act = req.method === 'POST' && Object.hasOwn(actions, req.url) && actions[req.url];
     if (!act) return send(404, { error: '없는 주소예요.' });
     if (req.headers.origin !== `http://${req.headers.host}` || !req.headers['content-type']?.startsWith('application/json')) return send(403, { error: '허용되지 않은 요청이에요.' });
@@ -69,4 +77,4 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? `이미 켜져 있어요: http://localhost:${PORT}` : e); process.exit(1); });
-server.listen(PORT, '127.0.0.1', () => console.log(`검수 화면: http://localhost:${PORT} (끄려면 Ctrl+C)`));
+server.listen(PORT, '127.0.0.1', () => console.log(`검수 화면: http://localhost:${PORT}\n대시보드: http://localhost:${PORT}/dashboard (끄려면 Ctrl+C)`));
