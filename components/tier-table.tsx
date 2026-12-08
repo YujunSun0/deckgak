@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Deck } from '@/lib/decks';
+import { pct, type Deck } from '@/lib/decks';
 import { costOf, iconOf } from '@/lib/info';
 
 // 덱을 대표하는 챔피언
@@ -12,7 +12,8 @@ function Tile({ deck }: { deck: Deck }) {
     <Link href={`/decks/${deck.id}`} className="tile">
       <span className={`hex dot${face ? costOf(face) : 0}`}>{face && <img src={iconOf('unit', face)} alt="" loading="lazy" />}</span>
       <span className="tile-name">{deck.name}</span>
-      {s?.tier && <small>평균 {s.avg_place!.toFixed(2)}등</small>}
+      {s?.tier && <small>{s.avg_place!.toFixed(2)}등{s.pick !== undefined && ` · 픽 ${pct(s.pick)}`}</small>}
+      {deck.late && <span className="badge" title="완성한 판만 잡혀서 등수가 높게 나와요">후반 완성</span>}
       {deck.badges.some((b) => b === '새 덱' || b === '새 조건') && <span className="badge hot">새로 뜸</span>}
     </Link>
   );

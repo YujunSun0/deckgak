@@ -3,7 +3,7 @@ import { one, type Query } from '@/components/filter';
 import { Finder } from '@/components/finder';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, statPatch, when } from '@/lib/decks';
+import { allDecks, byNewest, byTier, statPatch, videoDecks, when } from '@/lib/decks';
 import { nextPatch } from '@/lib/notes';
 import { finderData, recommendOn } from '@/lib/recommend';
 
@@ -12,14 +12,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const text = one((await searchParams).q).slice(0, 200);
   const decks = await allDecks(), next = nextPatch();
   const tiers = decks.filter((d) => d.stat?.tier).sort(byTier);
-  const fresh = decks.filter((d) => d.status === 'approved' && Date.now() - d.newest <= 86_400_000).sort(byNewest);
+  const fresh = decks.filter((d) => d.status === 'approved' && d.sources.length > 0 && Date.now() - d.newest <= 86_400_000).sort(byNewest);
   return (
     <>
       <div className="head hero"><h1>지금 무슨 덱 각이지?</h1><Link href="/patch">{next ? `다음 패치 ${next.patch} · ${next.dday}` : '패치노트'}</Link></div>
-      {recommendOn() && <Finder {...finderData(decks)} initial={text} />}
+      {recommendOn() && <Finder {...finderData(await videoDecks())} initial={text} />}
       <section>
         <div className="head"><h2>덱 티어표</h2><Link href="/decks">모두 보기</Link></div>
-        {tiers[0] ? <p className="sub">패치 {await statPatch()} · 덱마다 100판 이상 · {when(tiers[0].stat!.calculated_at)} 집계</p> : <p className="sub">티어를 매길 전적이 아직 부족해요.</p>}
+        {tiers[0] ? <p className="sub">패치 {await statPatch()} · 실제 게임에서 많이 쓰는 덱 · {when(tiers[0].stat!.calculated_at)} 집계</p> : <p className="sub">티어를 매길 전적이 아직 부족해요.</p>}
         <TierTable decks={tiers} />
       </section>
       {fresh.length > 0 && (

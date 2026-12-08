@@ -14,12 +14,14 @@ export type Detail = {
   item_moves: { when: string; from: string; to: string; time: string }[];
   steps: { stage: string | null; action: string; reason: string | null; time: string }[];
 };
-export type Source = { id: string; detail: Detail; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null };
+export type Source = { id: string; detail: Detail; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
 export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number };
-export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null };
+export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number };
 export type Deck = {
   id: string; name: string; carry: string | null; play_style: string | null; status: string; final: Final | null;
-  sources: Source[]; stat: Stat | null; buzz: number; newest: number; badges: string[]; sameAs: { id: string; name: string } | null;
+  sources: Source[]; stat: Stat | null; buzz: number; newest: number; badges: string[];
+  // 실제 전적에서 찾은 덱이면 그 정보. members는 이 덱을 다룬 영상 덱들의 번호다.
+  meta: string | null; members: string[]; names: string[]; items: { champion: string; items: string[] }[]; late: boolean;
 };
 
 const DAY = 86_400_000;
@@ -31,11 +33,11 @@ export const statPatch = cache(async (): Promise<string> => {
 });
 export const isReroll = (d: { name: string; play_style: string | null }) => /리롤/.test(`${d.name} ${d.play_style ?? ''}`);
 
-// 승인된 덱 전체. 만료된 덱도 티어 정보는 남으므로 함께 읽는다.
-export const allDecks = cache(async (): Promise<Deck[]> => {
-  const sql = db(), patch = patchNow(), stat = await statPatch(), now = Date.now();
+// 영상에서 나온 승인된 덱. 만료된 덱도 함께 읽는다. 상황별 추천은 이 목록을 쓴다.
+export const videoDecks = cache(async (): Promise<Deck[]> => {
+  const sql = db(), stat = await statPatch();
   const [rows, stats] = await Promise.all([
-    sql`select d.id deck_id, d.name, d.carry, d.play_style, d.status, d.final_board, s.id, s.detail, v.id video_id, v.title, v.published_at, v.patch, c.id channel_id, c.name channel
+    sql`select d.id deck_id, d.name, d.carry, d.play_style, d.status, d.final_board, d.meta_id, s.id, s.detail, v.id video_id, v.title, v.published_at, v.patch, c.id channel_id, c.name channel
       from decks d join deck_sources s on s.deck_id = d.id join videos v on v.id = s.video_id join channels c on c.id = v.channel_id
       where d.status in ('approved', 'expired') and s.status = 'approved' order by d.id, v.published_at desc`,
     sql`select * from deck_stats where patch = ${stat}`,
@@ -45,29 +47,47 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
   for (const r of rows) {
     let d = decks.get(r.deck_id);
     if (!d) {
-      d = { id: r.deck_id, name: r.name, carry: r.carry, play_style: r.play_style, status: r.status, final: r.final_board, sources: [], stat: byDeck.get(r.deck_id) ?? null, buzz: 0, newest: 0, badges: [], sameAs: null };
+      d = { id: r.deck_id, name: r.name, carry: r.carry, play_style: r.play_style, status: r.status, final: r.final_board, sources: [], stat: byDeck.get(r.deck_id) ?? null, buzz: 0, newest: 0, badges: [], meta: r.meta_id, members: [], names: [], items: [], late: false };
       decks.set(d.id, d);
     }
-    d.sources.push({ id: r.id, detail: r.detail, video_id: r.video_id, title: r.title, channel_id: r.channel_id, channel: r.channel, published_at: r.published_at, patch: r.patch });
+    d.sources.push({ id: r.id, detail: r.detail, video_id: r.video_id, title: r.title, channel_id: r.channel_id, channel: r.channel, published_at: r.published_at, patch: r.patch, deck: r.name });
   }
-  const list = [...decks.values()];
-  const boardKey = (d: Deck) => JSON.stringify(d.final?.levels.map((l) => l.units));
-  for (const d of list) {
-    const times = d.sources.map((s) => +s.published_at), oldest = Math.min(...times);
+  return [...decks.values()].map(finish);
+});
+
+// 화면에 보이는 덱 전체: 실제로 많이 쓰는 덱에 같은 덱을 다룬 영상을 붙이고, 이어지지 않은 영상 덱을 더한다.
+export const allDecks = cache(async (): Promise<Deck[]> => {
+  const [videos, metas] = await Promise.all([videoDecks(), db()`select * from meta_decks where active and patch = ${await statPatch()}`]);
+  const known = new Set(metas.map((m) => m.id as string));
+  return [
+    ...metas.map((m) => {
+      const mine = videos.filter((d) => d.meta === m.id);
+      return finish({
+        id: `m${m.id}`, name: m.name, carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
+        sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: m as unknown as Stat, buzz: 0, newest: 0, badges: [],
+        meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late,
+      });
+    }),
+    ...videos.filter((d) => !d.meta || !known.has(d.meta)),
+  ];
+});
+
+function finish(d: Deck): Deck {
+  const now = Date.now(), patch = patchNow(), times = d.sources.map((s) => +s.published_at);
+  d.badges = [];
+  if (times.length) {
+    const oldest = Math.min(...times);
     d.newest = Math.max(...times);
     d.buzz = new Set(d.sources.filter((s) => now - +s.published_at <= 7 * DAY).map((s) => s.channel_id)).size;
-    // 대표 배치가 같은 덱이 여럿이면 전적은 판수가 많은 덱 하나에만 센다.
-    const twin = d.final && list.filter((o) => o !== d && boardKey(o) === boardKey(d)).sort((a, b) => (b.stat?.games ?? 0) - (a.stat?.games ?? 0))[0];
-    if (twin && (twin.stat?.games ?? 0) > (d.stat?.games ?? 0)) d.sameAs = { id: twin.id, name: twin.name };
     if (now - d.newest <= DAY) d.badges.push(now - oldest <= DAY ? '새 덱' : '새 조건');
     if ((d.stat?.tier === 'S' || d.stat?.tier === 'A') && d.buzz <= 1) d.badges.push('숨은 꿀덱');
     if (d.sources.every((s) => s.patch !== patch)) d.badges.push('패치 전');
     const good = new Set(d.sources.flatMap((s) => s.detail.augments.filter((a) => a.recommend).map((a) => a.name)));
     if (d.sources.some((s) => s.detail.augments.some((a) => !a.recommend && good.has(a.name)))) d.badges.push('의견 갈림');
-    if (!d.stat?.tier && !d.sameAs) d.badges.push('표본 부족');
   }
-  return list;
-});
+  if (!d.stat?.tier) d.badges.push('표본 부족');
+  return d;
+}
 
 const T = ['S', 'A', 'B', 'C'];
 const tierNo = (d: Deck) => T.indexOf(d.stat?.tier ?? '') + 1 || 9;

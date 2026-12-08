@@ -24,6 +24,21 @@ export function readBoard(b) {
   return { level: b.level, place: b.place, units: [...units], star, items, traits: new Map(b.traits.map(([id, n]) => [ids.traits[id] ?? id, n])) };
 }
 
+// 닮은 배치들에서 레벨별로 가장 흔한 배치와 핵심 기물을 뽑는다.
+export function summarize(near) {
+  const freq = new Map();
+  near.forEach((b) => b.units.forEach((u) => freq.set(u, (freq.get(u) ?? 0) + 1)));
+  const typical = (list) => {
+    const count = new Map();
+    list.forEach((b) => { const k = [...b.units].sort().join(); count.set(k, (count.get(k) ?? 0) + 1); });
+    return list.map((b) => ({ units: b.units, n: count.get([...b.units].sort().join()), f: b.units.reduce((s, u) => s + freq.get(u), 0) })).sort((x, y) => y.n - x.n || y.f - x.f)[0];
+  };
+  const levels = [7, 8, 9, 10].map((lv) => [lv, near.filter((b) => b.level === lv && b.units.length >= lv)]).filter(([, l]) => l.length >= 3)
+    .map(([level, l]) => ({ level, games: l.length, same: typical(l).n, units: typical(l).units.sort((x, y) => freq.get(y) - freq.get(x)) }));
+  const pct = [...freq].sort((x, y) => y[1] - x[1]).map(([u, n]) => [u, Math.round((n / near.length) * 100)]);
+  return { levels, core: pct.filter((x) => x[1] >= 80).map((x) => x[0]), flex: pct.filter((x) => x[1] < 80 && x[1] >= 25) };
+}
+
 export function createMatcher(games) {
   const boards = games.flatMap((g) => g.boards.map(readBoard));
 
@@ -53,17 +68,7 @@ export function createMatcher(games) {
     const near = best.near;
     // 여러 덱이 섞여 하나로 고르기 어려우면 채우지 않는다.
     if (near.length < MIN || near.length < pool.length * 0.2) return { anchors: a, pool: pool.length, cluster: near.length, relaxed };
-    const freq = new Map();
-    near.forEach((b) => b.units.forEach((u) => freq.set(u, (freq.get(u) ?? 0) + 1)));
-    const typical = (list) => {
-      const count = new Map();
-      list.forEach((b) => { const k = [...b.units].sort().join(); count.set(k, (count.get(k) ?? 0) + 1); });
-      return list.map((b) => ({ units: b.units, n: count.get([...b.units].sort().join()), f: b.units.reduce((s, u) => s + freq.get(u), 0) })).sort((x, y) => y.n - x.n || y.f - x.f)[0];
-    };
-    const levels = [7, 8, 9, 10].map((lv) => [lv, near.filter((b) => b.level === lv && b.units.length >= lv)]).filter(([, l]) => l.length >= 3)
-      .map(([level, l]) => ({ level, games: l.length, same: typical(l).n, units: typical(l).units.sort((x, y) => freq.get(y) - freq.get(x)) }));
-    const pct = [...freq].sort((x, y) => y[1] - x[1]).map(([u, n]) => [u, Math.round((n / near.length) * 100)]);
-    return { anchors: a, pool: pool.length, cluster: near.length, relaxed, levels, core: pct.filter((x) => x[1] >= 80).map((x) => x[0]), flex: pct.filter((x) => x[1] < 80 && x[1] >= 25) };
+    return { anchors: a, pool: pool.length, cluster: near.length, relaxed, ...summarize(near) };
   }
 
   // 그 챔피언과 아이템이 함께 있던 배치에서, 아이템을 실제로 누가 들었는지 확인한다. 이상하면 경고를 돌려준다.

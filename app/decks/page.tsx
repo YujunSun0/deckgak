@@ -10,13 +10,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const period = one(q.period), style = one(q.style), cards = one(q.view) === 'list';
   const days = cards && ['1', '3', '7'].includes(period) ? Number(period) : null;
   const list = (await allDecks())
+    .filter((d) => !cards || d.sources.length > 0)
     .filter((d) => !days || Date.now() - d.newest <= days * 86_400_000)
     .filter((d) => (style === 'reroll' ? isReroll(d) : style === 'level' ? !isReroll(d) : true))
     .sort(cards ? byNewest : byTier);
   return (
     <>
       <h1>덱 티어표 <small>{list.length}개</small></h1>
-      <p className="sub">패치 {await statPatch()} 전적 기준 · 덱마다 100판 이상</p>
+      <p className="sub">패치 {await statPatch()} 실제 게임에서 많이 쓰는 덱 · 티어는 평균 등수 기준 · 픽률은 그 덱을 쓴 비율</p>
       <div className="filters">
         <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['list', '최신 조건순']]} />
         <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['level', '리롤 외']]} />

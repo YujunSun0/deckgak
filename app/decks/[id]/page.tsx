@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
 import { synergies } from '@/lib/details';
@@ -9,7 +8,7 @@ export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string }> };
 const find = async (p: Props['params']) => {
   const { id } = await p;
-  return (await allDecks()).find((d) => d.id === id);
+  return (await allDecks()).find((d) => d.id === id || d.members.includes(id));
 };
 export async function generateMetadata({ params }: Props) {
   return { title: (await find(params))?.name ?? '없는 덱' };
@@ -43,22 +42,23 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <div className="deck-title page"><Tier tier={s?.tier} /><h1>{d.name}</h1><Badges list={d.badges} /></div>
-      <p className="sub">{[d.carry && `캐리 ${d.carry}`, d.play_style, `최근 7일 채널 ${d.buzz}곳`].filter(Boolean).join(' · ')}</p>
+      <p className="sub">{[d.carry && `캐리 ${d.carry}`, d.play_style, d.sources.length ? `최근 7일 채널 ${d.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
       {d.status === 'expired' && <p className="notice">최근 7일 동안 새 영상이 없어 추천에서는 내려간 덱이에요.</p>}
-      {d.sameAs && <p className="notice">대표 배치가 <Link href={`/decks/${d.sameAs.id}`}>{d.sameAs.name}</Link>와 같아서, 성적은 그 덱에서 함께 셌어요.</p>}
-      {!d.sameAs && s && s.games > 0 && (
+      {d.late && <p className="notice">후반까지 살아남아야 완성되는 덱이라 등수가 실제보다 높게 나와요. 완성하지 못하고 진 판은 여기에 안 잡혀요.</p>}
+      {s && s.games > 0 && (
         <div className={s.tier ? '' : 'dim'}>
           <dl className="numbers">
             <div><dt>평균 등수</dt><dd>{num(s.avg_place)}</dd></div>
             <div><dt>4등 이내</dt><dd>{pct(s.top4)}</dd></div>
             <div><dt>1등</dt><dd>{pct(s.win)}</dd></div>
+            {s.pick !== undefined && <div><dt>픽률</dt><dd>{pct(s.pick)}</dd></div>}
             <div><dt>표본</dt><dd>{s.games.toLocaleString()}판</dd></div>
           </dl>
           <p className="sub">패치 {await statPatch()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
         </div>
       )}
 
-      <div className="two">
+      {!d.sources.length ? <p className="notice">아직 이 덱을 다룬 영상이 없어요. 가는 조건과 운영 순서는 영상이 올라오면 채워져요.</p> : <div className="two">
         <section className="card go">
           <h2>이러면 간다</h2>
           {go.length ? (
@@ -75,11 +75,26 @@ export default async function Page({ params }: Props) {
           <h2>이러면 포기</h2>
           {stop.length ? <ul className="plain">{stop.map(({ row, source }, i) => <li key={i}><p>{row.text}</p><At source={source} time={row.time} /></li>)}</ul> : <p className="sub">영상에서 말하지 않았어요.</p>}
         </section>
-      </div>
+      </div>}
 
+      {d.items.length > 0 && (
+        <section>
+          <h2>많이 쓰는 아이템 <small>실제 전적</small></h2>
+          <div className="grid small">{d.items.map((x) => (
+            <div className="card holder" key={x.champion}>
+              <Icon kind="unit" name={x.champion} size={48} />
+              <div>
+                <strong>{x.champion}</strong>
+                <div className="icons">{x.items.map((n) => <Icon key={n} kind="item" name={n} size={32} />)}</div>
+                <p className="sub">{x.items.join(', ')}</p>
+              </div>
+            </div>
+          ))}</div>
+        </section>
+      )}
       {items.length > 0 && (
         <section>
-          <h2>핵심 템</h2>
+          <h2>핵심 템 <small>영상</small></h2>
           <div className="grid small">{items.map(({ row, source }, i) => (
             <div className="card holder" key={i}>
               <Icon kind="unit" name={row.champion} size={48} />
@@ -107,10 +122,10 @@ export default async function Page({ params }: Props) {
       {steps.length > 0 && <details className="fold" open><summary><h2>운영 순서</h2></summary><ol className="steps">{steps.map(({ row, source }, i) => <li key={i}><b>{row.stage ?? '·'}</b><div><p>{row.action}</p>{row.reason && <p className="sub">{row.reason}</p>}<At source={source} time={row.time} /></div></li>)}</ol></details>}
       {augs.length > 0 && <details className="fold"><summary><h2>증강</h2></summary><ul className="plain">{augs.map(({ row, source }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}<At source={source} time={row.time} /></li>)}</ul></details>}
       {moves.length > 0 && <details className="fold"><summary><h2>아이템 옮기기</h2></summary><ul className="plain">{moves.map(({ row, source }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /><At source={source} time={row.time} /></li>)}</ul></details>}
-      <section>
+      {d.sources.length > 0 && <section>
         <h2>출처 영상</h2>
-        <ul className="plain">{d.sources.map((x) => <li key={x.id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">{x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>)}</ul>
-      </section>
+        <ul className="plain">{d.sources.map((x) => <li key={x.id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">{x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}{x.deck !== d.name && ` · 영상에서는 "${x.deck}"`}</span></li>)}</ul>
+      </section>}
     </>
   );
 }

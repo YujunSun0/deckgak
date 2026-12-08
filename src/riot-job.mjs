@@ -1,6 +1,7 @@
 // 매일 하는 일: 전적 모으기, 랭킹 갱신, 통계와 티어 계산
 import { currentPatch, patchAt, patchList, patchStart } from './patch.mjs';
 import { ladder, riot } from './riot.mjs';
+import { cosine } from './meta.mjs';
 import { generalStats, rankDecks } from './stats.mjs';
 
 const RANKED = 1100;
@@ -53,13 +54,29 @@ export async function saveRanking(sql, players, limit = 300) {
 export const MIN_MATCHES = 300;
 export const pickPatch = (counts, list = patchList()) => list.findLast((p) => (counts.get(p) ?? 0) >= MIN_MATCHES) ?? currentPatch();
 
+// 어제 계산한 덱과 같은 덱이면 번호를 이어 써서 주소가 바뀌지 않게 한다.
+async function saveMetas(tx, patch, metas) {
+  const old = (await tx`select id, center from meta_decks`).map((r) => ({ id: r.id, center: new Map(Object.entries(r.center)) }));
+  const pairs = metas.flatMap((m, i) => old.map((o) => [i, o.id, cosine(m.center, o.center)])).filter((p) => p[2] >= 0.85).sort((a, b) => b[2] - a[2]);
+  const ids = new Map(), used = new Set();
+  for (const [i, id] of pairs) if (!ids.has(i) && !used.has(id)) { ids.set(i, id); used.add(id); }
+  await tx`update meta_decks set active = false`;
+  for (const [i, { center, final, items, ...m }] of metas.entries()) {
+    const row = { ...m, patch, active: true, calculated_at: new Date(), items: tx.json(items), final_board: final ? tx.json(final) : null,
+      center: tx.json(Object.fromEntries([...center].filter((x) => x[1] >= 0.02))) };
+    if (ids.has(i)) await tx`update meta_decks set ${tx(row)} where id = ${ids.get(i)}`;
+    else ids.set(i, (await tx`insert into meta_decks ${tx(row)} returning id`)[0].id);
+  }
+  return ids;
+}
+
 export async function calculate(sql) {
   const patch = pickPatch(new Map((await sql`select patch, count(*)::int n from matches group by 1`).map((r) => [r.patch, r.n])));
   const games = await sql`select id, band, boards from matches where patch = ${patch}`;
   if (!games.length) return { games: 0 };
   const src = await sql`select d.id, d.name, d.carry, s.detail from decks d join deck_sources s on s.deck_id = d.id where d.status <> 'rejected' and s.status <> 'rejected' order by d.id, s.id`;
   const decks = [...Map.groupBy(src, (r) => r.id).values()].map((r) => ({ id: r[0].id, name: r[0].name, carry: r[0].carry, details: r.map((x) => x.detail) }));
-  const ranked = rankDecks(games, decks);
+  const { metas, ranked } = rankDecks(games, decks);
   const master = games.filter((g) => g.band === 'MASTER+');
   await sql.begin(async (tx) => {
     await tx`delete from stats where patch = ${patch}`;
@@ -71,12 +88,13 @@ export async function calculate(sql) {
       }
     }
     await tx`delete from deck_stats where patch = ${patch}`;
-    for (const { final, ...r } of ranked) {
-      await tx`update decks set final_board = ${final ? tx.json(final) : null} where id = ${r.deck_id}`;
+    const ids = await saveMetas(tx, patch, metas);
+    for (const { final, meta, ...r } of ranked) {
+      await tx`update decks set final_board = ${final ? tx.json(final) : null}, meta_id = ${ids.get(meta) ?? null} where id = ${r.deck_id}`;
       await tx`insert into deck_stats ${tx({ patch, ...r })}`;
     }
   });
   // 지난 패치 전적은 현재 패치 표본이 쌓이면 필요 없다. 용량을 아끼려고 60일 뒤 지운다.
   await sql`delete from matches where played_at < now() - interval '60 days'`;
-  return { games: games.length, decks: ranked.length, withBoard: ranked.filter((r) => r.final).length, tiers: Object.fromEntries([...Map.groupBy(ranked, (r) => r.tier ?? '표본 부족')].map(([k, v]) => [k, v.length])) };
+  return { games: games.length, metas: metas.length, decks: ranked.length, linked: ranked.filter((r) => r.meta >= 0).length, tiers: Object.fromEntries([...Map.groupBy(metas, (r) => r.tier ?? '표본 부족')].map(([k, v]) => [k, v.length])) };
 }

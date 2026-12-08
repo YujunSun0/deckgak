@@ -1,5 +1,6 @@
 // F-10 티어, F-12 통계. 게임 목록을 받아 계산만 한다.
 import { createMatcher, readBoard } from './boards.mjs';
+import { describe, findMetas, matchMeta } from './meta.mjs';
 import { readFileSync } from 'node:fs';
 
 const { champions } = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
@@ -68,10 +69,10 @@ export function findFinals(games, decks) {
 }
 
 // 게임의 배치마다 가장 많이 겹치는 덱 하나로 센다.
-export function deckStats(games, decks, finals) {
+export function deckStats(boards, decks, finals) {
   const list = decks.filter((d) => finals.get(d.id)).map((d) => ({ id: d.id, carry: real.has(d.carry) ? d.carry : null, boards: finals.get(d.id).levels.map((l) => new Set(l.units)) }));
   const tally = new Map(decks.map((d) => [d.id, new Tally()]));
-  for (const b of games.flatMap((g) => g.boards.map(readBoard))) {
+  for (const b of boards) {
     let best = null, top = 0.7 - 1e-9, size = 0;
     for (const d of list) {
       if (d.carry && !b.star.has(d.carry)) continue;
@@ -86,14 +87,33 @@ export function deckStats(games, decks, finals) {
   return new Map([...tally].map(([id, t]) => [id, t.n ? t.row() : { games: 0, avg_place: null, top4: null, win: null }]));
 }
 
+// 실제 전적에서 많이 쓰는 덱(metas)과 영상 덱의 성적. 한 판은 한 덱에만 센다.
 export function rankDecks(games, decks) {
-  const finals = findFinals(games, decks);
-  const master = games.filter((g) => g.band === 'MASTER+');
-  const m = deckStats(master, decks, finals), all = deckStats(games, decks, finals);
-  return decks.map((d) => {
-    const enough = m.get(d.id).games >= MIN_GAMES;
-    const s = enough ? m.get(d.id) : all.get(d.id);
-    return { deck_id: d.id, final: finals.get(d.id), band: enough ? 'MASTER+' : 'DIAMOND+', ...s,
-      adjusted: s.games ? adjusted(s.avg_place, s.games) : null, tier: tierOf(s.avg_place ?? 4.5, s.games) };
+  const boards = games.flatMap((g) => g.boards.map((x) => Object.assign(readBoard(x), { high: g.band === 'MASTER+' })));
+  const high = boards.filter((b) => b.high);
+  const found = findMetas(boards), finals = findFinals(games, decks), names = new Set();
+  // 마스터 이상이 100판을 넘으면 그 성적을, 아니면 다이아 이상 성적을 쓴다.
+  const pick = (m, all) => {
+    const enough = m.games >= MIN_GAMES, s = enough ? m : all;
+    return { band: enough ? 'MASTER+' : 'DIAMOND+', ...s, adjusted: s.games ? adjusted(s.avg_place, s.games) : null, tier: tierOf(s.avg_place ?? 4.5, s.games) };
+  };
+  const rowOf = (list) => { const t = new Tally(); for (const b of list) t.add(b.place); return t.n ? t.row() : { games: 0, avg_place: null, top4: null, win: null }; };
+  const metas = found.map((m) => {
+    const { long, ...d } = describe(m), stat = pick(rowOf(m.boards.filter((b) => b.high)), rowOf(m.boards));
+    const name = names.has(d.name) ? long : d.name;
+    names.add(name);
+    return { ...d, name, center: m.center, ...stat, pick: stat.games / (stat.band === 'MASTER+' ? high : boards).length };
   });
+  const linked = new Map(decks.map((d) => [d.id, found.indexOf(matchMeta(d, finals.get(d.id), found, boards))]));
+  // 이어진 덱이 없는 영상 덱은 남은 전적으로 따로 센다.
+  const counted = new Set(found.flatMap((m) => m.boards)), left = boards.filter((b) => !counted.has(b));
+  const alone = decks.filter((d) => linked.get(d.id) < 0);
+  const m = deckStats(left.filter((b) => b.high), alone, finals), all = deckStats(left, alone, finals);
+  const ranked = decks.map((d) => {
+    const i = linked.get(d.id), final = finals.get(d.id);
+    if (i < 0) return { deck_id: d.id, meta: i, final, ...pick(m.get(d.id), all.get(d.id)) };
+    const { band, games: n, avg_place, top4, win, adjusted: adj, tier } = metas[i];
+    return { deck_id: d.id, meta: i, final, band, games: n, avg_place, top4, win, adjusted: adj, tier };
+  });
+  return { metas, ranked };
 }

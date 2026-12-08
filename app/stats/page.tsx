@@ -55,8 +55,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       {kind === 'deck' && (
         <div className="scroll">
           <table>
-            <thead><tr><th>티어</th><th className="l">덱</th><th>평균 등수</th><th>4등 이내</th><th>1등</th><th>표본</th><th className="l">구간</th></tr></thead>
-            <tbody>{decks.filter((d) => d.stat?.games).sort(byTier).map((d) => <tr key={d.id} className={d.stat!.tier ? '' : 'dim'}><td><Tier tier={d.stat!.tier} /></td><td className="l"><Link href={`/decks/${d.id}`}>{d.name}</Link></td><Nums r={d.stat!} /><td className="l">{BAND[d.stat!.band]}</td></tr>)}</tbody>
+            <thead><tr><th>티어</th><th className="l">덱</th><th>픽률</th><th>평균 등수</th><th>4등 이내</th><th>1등</th><th>표본</th><th className="l">구간</th></tr></thead>
+            <tbody>{decks.filter((d) => d.stat?.games).sort(byTier).map((d) => <tr key={d.id} className={d.stat!.tier ? '' : 'dim'}><td><Tier tier={d.stat!.tier} /></td><td className="l"><Link href={`/decks/${d.id}`}>{d.name}</Link></td><td>{pct(d.stat!.pick)}</td><Nums r={d.stat!} /><td className="l">{BAND[d.stat!.band]}</td></tr>)}</tbody>
           </table>
         </div>
       )}
