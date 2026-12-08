@@ -7,7 +7,10 @@
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
+    "check-secrets": "node scripts/check-secrets.mjs",
     "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "admin": "node --env-file=.env scripts/admin.mjs",
+    "test:db": "node --env-file=.env --test \"test/*.db.mjs\"",
     "save": "node --env-file=.env scripts/save-results.mjs",
     "find": "node --env-file=.env scripts/find-videos.mjs",
     "review": "node scripts/build-review.mjs data/extracted/v3-final 채점표-v3.html"

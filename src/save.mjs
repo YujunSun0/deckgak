@@ -3,9 +3,9 @@ import { compare } from './merge.mjs';
 
 const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const items = new Set(terms.items);
-const toSec = (t) => (/^\d+(:\d{1,2}){1,2}$/.test(t ?? '') ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : null);
+export const toSec = (t) => (/^\d+(:\d{1,2}){1,2}$/.test(t ?? '') ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : null);
 
-function warningsOf(deck, duration) {
+export function warningsOf(deck, duration) {
   const out = new Set();
   const visit = (v) => {
     if (!v || typeof v !== 'object') return;
@@ -20,6 +20,16 @@ function warningsOf(deck, duration) {
   deck.core_items.forEach((c) => c.items.forEach(check));
   deck.go_routes.forEach((r) => r.all_of.filter((c) => c.type === '아이템').forEach((c) => c.names.forEach(check)));
   return [...out];
+}
+
+export async function insertConditions(tx, sourceId, deck) {
+  const rows = [
+    ...deck.go_routes.flatMap((r, i) => (r.all_of.length ? r.all_of : [{ type: '기타', names: [], text: r.summary }])
+      .map((c) => ({ kind: 'go', route_no: i + 1, type: c.type, names: c.names, text: c.text, timestamp_sec: toSec(r.time) }))),
+    ...deck.stop_conditions.map((c) => ({ kind: 'stop', route_no: null, type: null, names: [], text: c.text, timestamp_sec: toSec(c.time) })),
+  ];
+  for (const r of rows) await tx`insert into deck_conditions (source_id, kind, route_no, type, names, text, timestamp_sec)
+    values (${sourceId}, ${r.kind}, ${r.route_no}, ${r.type}, ${r.names}, ${r.text}, ${r.timestamp_sec})`;
 }
 
 // 영상 하나를 저장한다. 트랜잭션 안에서 불러야 한다.
@@ -64,13 +74,7 @@ export async function saveVideo(tx, { video: v, model, result }) {
 
     const [src] = await tx`insert into deck_sources (deck_id, video_id, detail, confidence, warnings)
       values (${target.id}, ${v.id}, ${tx.json(deck)}, ${deck.confidence}, ${warningsOf(deck, v.sec)}) returning id`;
-    const rows = [
-      ...deck.go_routes.flatMap((r, i) => (r.all_of.length ? r.all_of : [{ type: '기타', names: [], text: r.summary }])
-        .map((c) => ({ source_id: src.id, kind: 'go', route_no: i + 1, type: c.type, names: c.names, text: c.text, timestamp_sec: toSec(r.time) }))),
-      ...deck.stop_conditions.map((c) => ({ source_id: src.id, kind: 'stop', route_no: null, type: null, names: [], text: c.text, timestamp_sec: toSec(c.time) })),
-    ];
-    for (const r of rows) await tx`insert into deck_conditions (source_id, kind, route_no, type, names, text, timestamp_sec)
-      values (${r.source_id}, ${r.kind}, ${r.route_no}, ${r.type}, ${r.names}, ${r.text}, ${r.timestamp_sec})`;
+    await insertConditions(tx, src.id, deck);
   }
   return log;
 }
