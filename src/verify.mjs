@@ -13,6 +13,7 @@ export function checkLocal({ terms, info, details, recipes, notes, patches }) {
     const d = details.champions[c.label];
     if (!d) { bad.push(`설명이 없는 챔피언: ${c.label}`); continue; }
     for (const k of d) {
+      if (!k.range || !k.role) bad.push(`${c.label} 사거리나 역할이 없음`);
       if (!k.skill || !k.text) bad.push(`${c.label} 스킬 설명이 비어 있음`);
       for (const t of k.traits) if (!traits.has(t)) bad.push(`${c.label}의 시너지를 모름: ${t}`);
     }

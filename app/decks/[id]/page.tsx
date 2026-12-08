@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
+import { HexBoard, type HexLevel } from '@/components/hex-board';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
-import { synergies } from '@/lib/details';
-import { iconOf } from '@/lib/info';
-import { ago, allDecks, BAND, num, pct, statPatch, watchUrl, when, type Detail, type Source } from '@/lib/decks';
+import { details, synergies } from '@/lib/details';
+import { costOf, iconOf } from '@/lib/info';
+import { place } from '@/src/place.mjs';
+import { ago, allDecks, BAND, mainLevel, num, pct, statPatch, watchUrl, when, type Detail, type Final, type Source } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string }> };
@@ -20,6 +22,16 @@ function gather<K extends keyof Lists>(sources: Source[], key: K) {
   return sources.flatMap((source) => (source.detail[key] as Lists[K][number][]).map((row) => ({ row, source })));
 }
 const At = ({ source, time }: { source: Source; time: string }) => <a className="at" href={watchUrl(source.video_id, time)} target="_blank" rel="noopener">▶ {source.channel} {time}</a>;
+
+function boardOf(final: Final, carry: string | null, { level, units }: Final['levels'][number]): HexLevel {
+  const kit = (u: string) => final.kit?.[u];
+  const spots = place(units.map((u) => ({ name: u, range: details.champions[u]?.[0].range ?? 1, role: details.champions[u]?.[0].role ?? '', items: (kit(u)?.items.length ?? 0) + (u === carry ? 1 : 0) })));
+  return {
+    level,
+    cells: spots.map((c) => ({ ...c, icon: iconOf('unit', c.name), cost: costOf(c.name), star: kit(c.name)?.star ?? null, items: (kit(c.name)?.items ?? []).map((i) => ({ name: i, icon: iconOf('item', i) })) })),
+    traits: synergies(units).map((t) => ({ ...t, icon: iconOf('trait', t.name) })),
+  };
+}
 
 export default async function Page({ params }: Props) {
   const d = await find(params);
@@ -57,6 +69,17 @@ export default async function Page({ params }: Props) {
           <p className="sub">패치 {await statPatch()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
         </div>
       )}
+
+      <section className="tight">
+        <h2>배치표</h2>
+        {d.final ? (
+          <>
+            <HexBoard start={mainLevel(d)!.level} levels={d.final.levels.map((l) => boardOf(d.final!, d.carry, l))} />
+            <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. 자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요. 상대에 맞게 옮겨 주세요.</p>
+          </>
+        ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
+        {d.emblems.length > 0 && <p className="place-emblems">자주 쓰는 상징 {d.emblems.map((e) => <span key={e.name}><Named name={e.name} /><span className="sub">{Math.round(e.share * 100)}%</span></span>)}</p>}
+      </section>
 
       {!d.sources.length ? <p className="notice">아직 이 덱을 다룬 영상이 없어요. 가는 조건과 운영 순서는 영상이 올라오면 채워져요.</p> : <div className="two">
         <section className="card go">
@@ -108,15 +131,6 @@ export default async function Page({ params }: Props) {
           ))}</div>
         </section>
       )}
-      <section>
-        <h2>최종 배치 <small>실제 전적</small></h2>
-        {d.final ? (
-          <>
-            {d.final.levels.map((l) => <div className="level" key={l.level}><b>{l.level}레벨</b><div><Units names={l.units} size={48} label /><div className="syn">{synergies(l.units).map((t) => <span key={t.name} data-tip={`trait:${t.name}`}>{iconOf('trait', t.name) && <img src={iconOf('trait', t.name)} alt="" width={16} height={16} />}{t.name}{t.count && <b>{t.count}</b>}</span>)}</div></div></div>)}
-            <p className="sub">비슷한 배치 {d.final.cluster}개 중 레벨별로 가장 흔한 배치예요.</p>
-          </>
-        ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
-      </section>
       {spoken.length > 0 && <details className="fold"><summary><h2>영상이 알려준 배치</h2></summary>{boardRows(spoken, (b) => (b.level ? `${b.level}레벨` : '최종'))}</details>}
       {early.length > 0 && <section><h2>초중반 빌드업</h2>{boardRows(early, (b) => `${b.kind === '중반' ? '중반' : '초반'}${b.level ? ` ${b.level}레벨` : ''}`)}</section>}
       {steps.length > 0 && <details className="fold" open><summary><h2>운영 순서</h2></summary><ol className="steps">{steps.map(({ row, source }, i) => <li key={i}><b>{row.stage ?? '·'}</b><div><p>{row.action}</p>{row.reason && <p className="sub">{row.reason}</p>}<At source={source} time={row.time} /></div></li>)}</ol></details>}

@@ -15,13 +15,13 @@ export type Detail = {
   steps: { stage: string | null; action: string; reason: string | null; time: string }[];
 };
 export type Source = { id: string; detail: Detail; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
-export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number };
+export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number; kit?: Record<string, { star: number; items: string[] }> };
 export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number };
 export type Deck = {
   id: string; name: string; carry: string | null; play_style: string | null; status: string; final: Final | null;
   sources: Source[]; stat: Stat | null; buzz: number; newest: number; badges: string[];
   // 실제 전적에서 찾은 덱이면 그 정보. members는 이 덱을 다룬 영상 덱들의 번호다.
-  meta: string | null; members: string[]; names: string[]; items: { champion: string; items: string[] }[]; late: boolean;
+  meta: string | null; members: string[]; names: string[]; items: { champion: string; items: string[] }[]; late: boolean; emblems: { name: string; share: number }[];
 };
 
 const DAY = 86_400_000;
@@ -47,7 +47,7 @@ export const videoDecks = cache(async (): Promise<Deck[]> => {
   for (const r of rows) {
     let d = decks.get(r.deck_id);
     if (!d) {
-      d = { id: r.deck_id, name: r.name, carry: r.carry, play_style: r.play_style, status: r.status, final: r.final_board, sources: [], stat: byDeck.get(r.deck_id) ?? null, buzz: 0, newest: 0, badges: [], meta: r.meta_id, members: [], names: [], items: [], late: false };
+      d = { id: r.deck_id, name: r.name, carry: r.carry, play_style: r.play_style, status: r.status, final: r.final_board, sources: [], stat: byDeck.get(r.deck_id) ?? null, buzz: 0, newest: 0, badges: [], meta: r.meta_id, members: [], names: [], items: [], late: false, emblems: [] };
       decks.set(d.id, d);
     }
     d.sources.push({ id: r.id, detail: r.detail, video_id: r.video_id, title: r.title, channel_id: r.channel_id, channel: r.channel, published_at: r.published_at, patch: r.patch, deck: r.name });
@@ -65,7 +65,7 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
       return finish({
         id: `m${m.id}`, name: m.name, carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
         sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: m as unknown as Stat, buzz: 0, newest: 0, badges: [],
-        meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late,
+        meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late, emblems: m.emblems,
       });
     }),
     ...videos.filter((d) => !d.meta || !known.has(d.meta)),
@@ -88,6 +88,9 @@ function finish(d: Deck): Deck {
   if (!d.stat?.tier) d.badges.push('표본 부족');
   return d;
 }
+
+// 가장 많이 끝난 레벨의 배치
+export const mainLevel = (d: Deck) => d.final?.levels.reduce((a, b) => (b.games > a.games ? b : a), d.final.levels[0]);
 
 const T = ['S', 'A', 'B', 'C'];
 const tierNo = (d: Deck) => T.indexOf(d.stat?.tier ?? '') + 1 || 9;

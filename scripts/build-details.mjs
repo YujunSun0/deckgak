@@ -1,4 +1,4 @@
-// 말풍선에 쓸 스킬, 시너지, 아이템의 게임 안 설명을 data/details.json에 저장한다.
+// 말풍선과 배치표에 쓸 스킬, 사거리, 시너지, 아이템의 게임 안 정보를 data/details.json에 저장한다.
 // 라이엇 공개 자료에 19시즌 설명이 없어 롤체지지 한 페이지에서 게임 문구만 읽는다. 그 사이트의 추천, 평가, 그림은 쓰지 않는다.
 import { readFile, writeFile } from 'node:fs/promises';
 
@@ -40,7 +40,7 @@ for (const { id, name, label } of ours) {
   const c = champs.get(id);
   if (!c) { console.warn('없음:', name); continue; }
   // 아칼리처럼 이름이 같은 챔피언은 따로 넣고, 그냥 "아칼리"에는 둘 다 넣는다.
-  for (const key of new Set([name, label])) (out.champions[key] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null });
+  for (const key of new Set([name, label])) (out.champions[key] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null, range: c.attackRange, role: c.role });
 }
 for (const t of traits) out.traits[t.name] = { text: clean(t.desc), steps: t.styles.map((s) => [s.min, clean(t.stats[s.min]).replace(/^\(\d+[^)]*\)\s*/, '')]) };
 const known = new Set(info.items.map((i) => i.name));

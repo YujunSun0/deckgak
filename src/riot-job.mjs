@@ -61,8 +61,8 @@ async function saveMetas(tx, patch, metas) {
   const ids = new Map(), used = new Set();
   for (const [i, id] of pairs) if (!ids.has(i) && !used.has(id)) { ids.set(i, id); used.add(id); }
   await tx`update meta_decks set active = false`;
-  for (const [i, { center, final, items, ...m }] of metas.entries()) {
-    const row = { ...m, patch, active: true, calculated_at: new Date(), items: tx.json(items), final_board: final ? tx.json(final) : null,
+  for (const [i, { center, final, items, emblems, ...m }] of metas.entries()) {
+    const row = { ...m, patch, active: true, calculated_at: new Date(), items: tx.json(items), emblems: tx.json(emblems), final_board: final ? tx.json(final) : null,
       center: tx.json(Object.fromEntries([...center].filter((x) => x[1] >= 0.02))) };
     if (ids.has(i)) await tx`update meta_decks set ${tx(row)} where id = ${ids.get(i)}`;
     else ids.set(i, (await tx`insert into meta_decks ${tx(row)} returning id`)[0].id);

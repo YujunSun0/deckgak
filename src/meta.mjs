@@ -56,6 +56,14 @@ export function findMetas(boards) {
 const ATTACK = new Set(['B.F. 대검', '곡궁', '쓸데없이 큰 지팡이', '여신의 눈물', '연습용 장갑']);
 const power = (item) => (recipes[item] ?? []).filter((p) => ATTACK.has(p)).length;
 
+// 자주 드는 아이템 3개. 도적의 장갑은 혼자 들므로 가장 많을 때만 넣는다.
+function topItems(boards, u) {
+  const count = new Map();
+  for (const b of boards) for (const i of new Set(b.items.get(u) ?? [])) count.set(i, (count.get(i) ?? 0) + 1);
+  const list = [...count].sort((a, b) => b[1] - a[1]).map(([i]) => i);
+  return list[0]?.includes('도적의 장갑') ? [list[0]] : list.filter((i) => !i.includes('도적의 장갑')).slice(0, 3);
+}
+
 // 덱의 이름, 캐리, 대표 배치, 많이 쓰는 아이템
 export function describe({ boards }) {
   const n = boards.length, freq = new Map();
@@ -71,15 +79,23 @@ export function describe({ boards }) {
   for (const b of boards) for (const [t, c] of b.traits) if (top(t) >= 4) { const x = traits.get(t) ?? { n: 0, sum: 0 }; x.n++; x.sum += c; traits.set(t, x); }
   const main = [...traits].filter(([, x]) => x.n >= n * 0.6).map(([t, x]) => [t, x.sum / x.n / top(t)]).filter((x) => x[1] >= 0.5).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   const items = often.map((u) => [u, mean(u, () => 1)]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([u]) => {
-    const count = new Map();
-    for (const b of boards) for (const i of new Set(b.items.get(u) ?? [])) count.set(i, (count.get(i) ?? 0) + 1);
-    return { champion: u, items: [...count].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([i]) => i) };
+    return { champion: u, items: topItems(boards, u) };
   });
-  const s = summarize(boards);
+  const s = summarize(boards), kit = {};
+  // 기물마다 몇 성까지 올리고 무슨 아이템을 드는지. 잘된 판(4등 이내)을 기준으로 한다.
+  for (const u of new Set(s.levels.flatMap((l) => l.units))) {
+    const all = boards.filter((b) => b.star.has(u)), good = all.filter((b) => b.place <= 4), list = good.length >= 10 ? good : all;
+    const star = [3, 2].find((x) => list.filter((b) => b.star.get(u) >= x).length >= list.length * 0.5) ?? 1;
+    const held = list.reduce((x, b) => x + (b.items.get(u)?.length ?? 0), 0) / list.length;
+    kit[u] = { star, items: held >= 1.5 ? topItems(list, u) : [] };
+  }
+  const worn = new Map();
+  for (const b of boards) for (const i of new Set([...b.items.values()].flat())) if (/ 상징$/.test(i)) worn.set(i, (worn.get(i) ?? 0) + 1);
+  const emblems = [...worn].filter((x) => x[1] >= n * 0.15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([name, c]) => ({ name, share: c / n }));
   const title = (us) => [main, ...us, reroll && '리롤'].filter(Boolean).join(' ');
   const more = hit.map(([u]) => u).find((u) => !lead.includes(u));
-  return { name: title(lead), long: title(more ? [...lead, more] : lead), carry, play_style: reroll ? '리롤' : null, items,
-    final: s.levels.length ? { levels: s.levels, core: s.core, flex: s.flex, cluster: n } : null,
+  return { name: title(lead), long: title(more ? [...lead, more] : lead), carry, play_style: reroll ? '리롤' : null, items, emblems,
+    final: s.levels.length ? { levels: s.levels, core: s.core, flex: s.flex, cluster: n, kit } : null,
     late: boards.filter((b) => b.level >= 9).length >= n * 0.85 && boards.filter((b) => b.place <= 4).length >= n * 0.75 };
 }
 
