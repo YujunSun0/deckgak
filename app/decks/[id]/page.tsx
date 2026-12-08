@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
+import { synergies } from '@/lib/details';
+import { iconOf } from '@/lib/info';
 import { ago, allDecks, BAND, num, patchNow, pct, watchUrl, when, type Detail, type Source } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
@@ -75,19 +77,9 @@ export default async function Page({ params }: Props) {
         </section>
       </div>
 
-      <section>
-        <h2>최종 배치 <small>실제 전적</small></h2>
-        {d.final ? (
-          <>
-            {d.final.levels.map((l) => <div className="level" key={l.level}><b>{l.level}레벨</b><Units names={l.units} size={48} label /></div>)}
-            <p className="sub">비슷한 배치 {d.final.cluster}개 중 레벨별로 가장 흔한 배치예요.</p>
-          </>
-        ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
-      </section>
-      {spoken.length > 0 && <section><h2>영상이 알려준 배치</h2>{boardRows(spoken, (b) => (b.level ? `${b.level}레벨` : '최종'))}</section>}
       {items.length > 0 && (
         <section>
-          <h2>아이템</h2>
+          <h2>핵심 템</h2>
           <div className="grid small">{items.map(({ row, source }, i) => (
             <div className="card holder" key={i}>
               <Icon kind="unit" name={row.champion} size={48} />
@@ -101,10 +93,20 @@ export default async function Page({ params }: Props) {
           ))}</div>
         </section>
       )}
+      <section>
+        <h2>최종 배치 <small>실제 전적</small></h2>
+        {d.final ? (
+          <>
+            {d.final.levels.map((l) => <div className="level" key={l.level}><b>{l.level}레벨</b><div><Units names={l.units} size={48} label /><div className="syn">{synergies(l.units).map((t) => <span key={t.name} data-tip={`trait:${t.name}`}>{iconOf('trait', t.name) && <img src={iconOf('trait', t.name)} alt="" width={16} height={16} />}{t.name}{t.count && <b>{t.count}</b>}</span>)}</div></div></div>)}
+            <p className="sub">비슷한 배치 {d.final.cluster}개 중 레벨별로 가장 흔한 배치예요.</p>
+          </>
+        ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
+      </section>
+      {spoken.length > 0 && <details className="fold"><summary><h2>영상이 알려준 배치</h2></summary>{boardRows(spoken, (b) => (b.level ? `${b.level}레벨` : '최종'))}</details>}
       {early.length > 0 && <section><h2>초중반 빌드업</h2>{boardRows(early, (b) => `${b.kind === '중반' ? '중반' : '초반'}${b.level ? ` ${b.level}레벨` : ''}`)}</section>}
-      {steps.length > 0 && <section><h2>운영 순서</h2><ol className="steps">{steps.map(({ row, source }, i) => <li key={i}><b>{row.stage ?? '·'}</b><div><p>{row.action}</p>{row.reason && <p className="sub">{row.reason}</p>}<At source={source} time={row.time} /></div></li>)}</ol></section>}
-      {augs.length > 0 && <section><h2>증강</h2><ul className="plain">{augs.map(({ row, source }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}<At source={source} time={row.time} /></li>)}</ul></section>}
-      {moves.length > 0 && <section><h2>아이템 옮기기</h2><ul className="plain">{moves.map(({ row, source }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /><At source={source} time={row.time} /></li>)}</ul></section>}
+      {steps.length > 0 && <details className="fold" open><summary><h2>운영 순서</h2></summary><ol className="steps">{steps.map(({ row, source }, i) => <li key={i}><b>{row.stage ?? '·'}</b><div><p>{row.action}</p>{row.reason && <p className="sub">{row.reason}</p>}<At source={source} time={row.time} /></div></li>)}</ol></details>}
+      {augs.length > 0 && <details className="fold"><summary><h2>증강</h2></summary><ul className="plain">{augs.map(({ row, source }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}<At source={source} time={row.time} /></li>)}</ul></details>}
+      {moves.length > 0 && <details className="fold"><summary><h2>아이템 옮기기</h2></summary><ul className="plain">{moves.map(({ row, source }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /><At source={source} time={row.time} /></li>)}</ul></details>}
       <section>
         <h2>출처 영상</h2>
         <ul className="plain">{d.sources.map((x) => <li key={x.id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">{x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>)}</ul>

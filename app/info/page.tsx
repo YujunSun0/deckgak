@@ -1,10 +1,11 @@
 import { Filter, one, type Query } from '@/components/filter';
 import { Icon } from '@/components/ui';
 import recipes from '@/data/recipes.json';
+import { details } from '@/lib/details';
 import { info } from '@/lib/info';
 import { search } from '@/src/parse';
 
-export const metadata = { title: '기본 정보' };
+export const metadata = { title: '도감' };
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', augment: '증강' };
 const made = recipes as Record<string, string[]>;
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
@@ -15,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const count = { unit: champs, item: items, trait: traits, augment: augs }[kind]!.length;
   return (
     <>
-      <h1>기본 정보</h1>
+      <h1>도감</h1>
       <div className="filters">
         <Filter path="/info" q={q} name="kind" label="종류" options={Object.entries(KINDS).map(([k, v]) => [k === 'unit' ? '' : k, v])} />
         <form className="find" action="/info">
@@ -24,12 +25,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         </form>
       </div>
       {!count && <p className="notice">“{text}”와 맞는 이름이 없어요.</p>}
-      {kind === 'unit' && [1, 2, 3, 4, 5].map((c) => {
+      {kind === 'unit' && [1, 2, 3, 4, 5, 7].map((c) => {
         const l = champs.filter((x) => x.cost === c);
-        return l.length ? <section key={c}><h2>{c}코스트</h2><div className="icons wide">{l.map((x) => <Icon key={x.name} kind="unit" name={x.name} size={56} label />)}</div></section> : null;
+        return l.length ? <section key={c}><h2>{c}코스트</h2><div className="grid small">{l.map((x) => <div className="card holder" key={x.name}><Icon kind="unit" name={x.name} size={56} /><div><strong>{x.name}</strong>{(details.champions[x.name] ?? []).map((k, i) => <div key={i}><p className="sub">{k.traits.join(' · ')}</p><p className="skill">{k.skill}</p></div>)}</div></div>)}</div></section> : null;
       })}
-      {kind === 'trait' && <div className="icons wide">{traits.map((x) => <Icon key={x.name} kind="trait" name={x.name} size={40} label />)}</div>}
-      {kind === 'item' && <div className="grid small">{items.map((x) => <div className="card holder" key={x.name}><Icon kind="item" name={x.name} size={44} /><div><strong>{x.name}</strong>{made[x.name] && <p className="sub">{made[x.name].join(' + ')}</p>}</div></div>)}</div>}
+      {kind === 'trait' && <div className="grid">{traits.map((x) => { const d = details.traits[x.name]; return <div className="card holder" key={x.name}><Icon kind="trait" name={x.name} size={40} /><div><strong>{x.name}</strong><p className="sub lines-text">{d?.text}</p>{d?.steps.filter((t) => t[1]).map((t) => <p className="step" key={t[0]}><b>{t[0]}</b> {t[1]}</p>)}<div className="icons">{info.champions.filter((c) => details.champions[c.name]?.some((k) => k.traits.includes(x.name))).map((c) => <Icon key={c.name} kind="unit" name={c.name} size={32} />)}</div></div></div>; })}</div>}
+      {kind === 'item' && <div className="grid small">{items.map((x) => <div className="card holder" key={x.name}><Icon kind="item" name={x.name} size={44} /><div><strong>{x.name}</strong>{made[x.name] && <p className="sub">{made[x.name].join(' + ')}</p>}{details.items[x.name] && <p className="sub lines-text">{details.items[x.name].text}</p>}</div></div>)}</div>}
       {kind === 'augment' && <div className="grid small">{augs.map((x) => <div className="card holder" key={x.name}><Icon kind="augment" name={x.name} size={44} /><div><strong>{x.name}</strong><p className="sub">{x.text}</p></div></div>)}</div>}
     </>
   );

@@ -14,7 +14,7 @@ export const tierOf = (avg, n) => {
 };
 
 class Tally {
-  n = 0; sum = 0; t4 = 0; w = 0; sub = new Map();
+  n = 0; sum = 0; t4 = 0; w = 0; sub = new Map(); sets = new Map();
   add(place, subs = []) {
     this.n++; this.sum += place; this.t4 += place <= 4 ? 1 : 0; this.w += place === 1 ? 1 : 0;
     for (const s of subs) {
@@ -23,6 +23,13 @@ class Tally {
       this.sub.set(s, x);
     }
   }
+  addSet(place, items) {
+    const k = [...items].sort().join('|'), x = this.sets.get(k) ?? { n: 0, sum: 0 };
+    x.n++; x.sum += place;
+    this.sets.set(k, x);
+  }
+  // 자주 쓴 아이템 3개 묶음
+  topSets(k) { return [...this.sets].sort((a, b) => b[1].n - a[1].n || a[1].sum / a[1].n - b[1].sum / b[1].n).slice(0, k).map(([key, x]) => ({ items: key.split('|'), games: x.n, avg: x.sum / x.n })); }
   row() { return { games: this.n, avg_place: this.sum / this.n, top4: this.t4 / this.n, win: this.w / this.n }; }
   top(k) { return [...this.sub].sort((a, b) => b[1].n - a[1].n).slice(0, k).map(([name, x]) => ({ name, games: x.n, avg: x.sum / x.n })); }
 }
@@ -36,12 +43,15 @@ export function generalStats(games) {
     for (const u of b.units) {
       const its = [...new Set(b.items.get(u))];
       at(unit, u).add(b.place, its);
+      const all = b.items.get(u);
+      // 도적의 장갑은 나머지 두 개가 무작위라 뺀다.
+      if (all.length === 3 && !all.some((i) => i.includes('도적의 장갑'))) at(unit, u).addSet(b.place, all);
       for (const i of its) holders.set(i, [...(holders.get(i) ?? []), u]);
     }
     for (const [i, us] of holders) at(item, i).add(b.place, us);
     for (const [t, n] of b.traits) at(trait, `${t} ${n}`).add(b.place);
   }
-  const rows = (kind, map, k) => [...map].map(([name, t]) => ({ kind, name, ...t.row(), extra: k ? { top: t.top(k) } : null }));
+  const rows = (kind, map, k) => [...map].map(([name, t]) => ({ kind, name, ...t.row(), extra: k ? { top: t.top(k), ...(kind === 'unit' ? { sets: t.topSets(3) } : {}) } : null }));
   return [{ kind: 'total', name: '', ...total.row(), extra: { games: games.length } }, ...rows('unit', unit, 3), ...rows('item', item, 3), ...rows('trait', trait, 0)];
 }
 

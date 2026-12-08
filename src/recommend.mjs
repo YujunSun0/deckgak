@@ -45,6 +45,9 @@ function test(c, s, recipes) {
 }
 // 나열한 이름 중 몇 개가 있어야 하는지. "중 2개 이상", "또는" 같은 말을 읽는다.
 function needed(c) {
+  // "구인수 포함 완제템 3개 이상"은 이름이 나온 하나만으로 맞다고 보지 않는다.
+  const more = c.text.match(/포함.*?(\d)\s*개\s*이상/);
+  if (more) return Math.max(Number(more[1]), c.names.length);
   const m = c.text.match(/중\s*(\d)\s*개/);
   return m ? Math.min(Number(m[1]), c.names.length) : /또는|혹은|중\s*(하나|한)|이나\s|\S나\s/.test(c.text) ? 1 : c.names.length;
 }

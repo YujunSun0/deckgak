@@ -22,3 +22,4 @@ test('AP템처럼 이름 없는 조건', () => assert.deepEqual(go({ items: ['�
 test('2성 조건은 3장이면 맞음', () => assert.deepEqual(go({ units: [u('직스', 3)] }, deck(1, [cond('기물', ['직스'], '직스 3성')]), deck(2, [cond('기물', ['직스'], '직스 2성')])), [2, 1]));
 test('시점이 지난 경로는 낮춘다', () => { const d = deck(1, [cond('기물', ['비에고'], '2-1 이전에 비에고')]); assert.equal(recommend({ items: [], units: [u('비에고')], stage: '3-2' }, [d], { recipes, patch: 'p', now })[0].fit < 0.7, true); });
 test('증강 조건만 있는 덱은 같은 조건이면 뒤로', () => assert.deepEqual(go({ items: ['무한의 대검'] }, deck(1, [cond('증강', ['가'])], { core: [{ champion: '비에고', items: ['무한의 대검'] }] }), deck(2, [cond('아이템', ['무한의 대검'])])), [2, 1]));
+test('포함 N개 이상은 이름 하나로 다 맞다고 보지 않는다', () => { const [h] = recommend({ items: ['구인수의 격노검'], units: [u('비에고')], stage: null }, [deck(1, [cond('아이템', ['구인수의 격노검'], '구인수의 격노검 포함 AD 완제템 3개 이상'), cond('기물', ['비에고'])])], { recipes, patch: 'p', now }); assert.equal(h.met.length, 1); assert.equal(h.partly.length, 1); });

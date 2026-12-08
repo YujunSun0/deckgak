@@ -1,0 +1,36 @@
+import type { Tip } from '@/components/tips';
+import recipes from '@/data/recipes.json';
+import { db } from '@/lib/db';
+import { allDecks, byTier, patchNow } from '@/lib/decks';
+import { details } from '@/lib/details';
+import { costOf, iconOf, info } from '@/lib/info';
+
+export const dynamic = 'force-dynamic';
+// 말풍선 내용 전체. 화면에서 처음 필요할 때 한 번만 받는다.
+export async function GET() {
+  const [decks, stats] = await Promise.all([
+    allDecks(),
+    db()`select name, games, avg_place, extra from stats where patch = ${patchNow()} and band = 'DIAMOND+' and kind = 'unit'`,
+  ]);
+  const stat = new Map(stats.map((s) => [s.name as string, s]));
+  const live = decks.filter((d) => d.status === 'approved').sort(byTier);
+  const made = recipes as Record<string, string[]>;
+  const out: Record<string, Tip> = {};
+  for (const { name } of info.champions) {
+    const s = stat.get(name);
+    out[`unit:${name}`] = {
+      icon: iconOf('unit', name), cost: costOf(name),
+      skills: (details.champions[name] ?? []).map((k) => ({ ...k, traits: k.traits.map((t) => ({ name: t, icon: iconOf('trait', t) })) })),
+      items: ((s?.extra?.top ?? []) as { name: string }[]).map((t) => ({ name: t.name, icon: iconOf('item', t.name) })),
+      stat: s && s.games >= 100 ? `평균 ${s.avg_place.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null,
+      decks: [...live.filter((d) => d.carry === name), ...live.filter((d) => d.carry !== name && d.final?.core.includes(name))].slice(0, 3).map((d) => ({ id: d.id, name: d.name, tier: d.stat?.tier ?? null })),
+    };
+  }
+  for (const { name } of info.items) {
+    const d = details.items[name];
+    out[`item:${name}`] = { icon: iconOf('item', name), text: d?.text, sub: d?.stat, items: (made[name] ?? []).map((n) => ({ name: n, icon: iconOf('item', n) })) };
+  }
+  for (const { name } of info.traits) out[`trait:${name}`] = { icon: iconOf('trait', name), text: details.traits[name]?.text, steps: details.traits[name]?.steps.filter((x) => x[1]) };
+  for (const a of info.augments) out[`augment:${a.name}`] = { icon: iconOf('augment', a.name), text: a.text };
+  return Response.json(out, { headers: { 'Cache-Control': 'private, max-age=300' } });
+}

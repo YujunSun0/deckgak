@@ -1,26 +1,28 @@
 import { Filter, one, type Query } from '@/components/filter';
+import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, isReroll } from '@/lib/decks';
+import { allDecks, byNewest, byTier, isReroll, patchNow } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '덱' };
+export const metadata = { title: '덱 티어표' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams;
-  const period = one(q.period), sort = one(q.sort), style = one(q.style);
-  const days = ['1', '3', '7'].includes(period) ? Number(period) : null;
+  const period = one(q.period), style = one(q.style), cards = one(q.view) === 'list';
+  const days = cards && ['1', '3', '7'].includes(period) ? Number(period) : null;
   const list = (await allDecks())
     .filter((d) => !days || Date.now() - d.newest <= days * 86_400_000)
     .filter((d) => (style === 'reroll' ? isReroll(d) : style === 'level' ? !isReroll(d) : true))
-    .sort(sort === 'tier' ? byTier : byNewest);
+    .sort(cards ? byNewest : byTier);
   return (
     <>
-      <h1>덱 <small>{list.length}개</small></h1>
+      <h1>덱 티어표 <small>{list.length}개</small></h1>
+      <p className="sub">패치 {patchNow()} 전적 기준 · 덱마다 100판 이상</p>
       <div className="filters">
-        <Filter path="/decks" q={q} name="period" label="기간" options={[['', '전체'], ['1', '24시간'], ['3', '3일'], ['7', '7일']]} />
+        <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['list', '최신 조건순']]} />
         <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['level', '리롤 외']]} />
-        <Filter path="/decks" q={q} name="sort" label="정렬" options={[['', '최신순'], ['tier', '티어순']]} />
+        {cards && <Filter path="/decks" q={q} name="period" label="기간" options={[['', '전체'], ['1', '24시간'], ['3', '3일'], ['7', '7일']]} />}
       </div>
-      {list.length ? <div className="grid">{list.map((d) => <DeckCard key={d.id} deck={d} />)}</div> : <p className="notice">조건에 맞는 덱이 없어요. 기간을 넓혀보세요.</p>}
+      {!list.length ? <p className="notice">조건에 맞는 덱이 없어요. 필터를 바꿔보세요.</p> : cards ? <div className="grid">{list.map((d) => <DeckCard key={d.id} deck={d} />)}</div> : <TierTable decks={list} />}
     </>
   );
 }
