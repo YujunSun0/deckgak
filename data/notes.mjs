@@ -4,7 +4,7 @@ const EN = 'https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates
 const KO = 'https://teamfighttactics.leagueoflegends.com/ko-kr/news/game-updates/teamfight-tactics-patch-19-1/';
 export const notes = [
   {
-    patch: '19.1c', title: '12월 8일 밸런스 패치', url: EN, source: '라이엇 공식 글(영어)', when: '미국 시간 12월 8일 · 한국 적용은 12월 9일쯤으로 예상',
+    patch: '19.1c', title: '두 번째 밸런스 패치', url: EN, source: '라이엇 공식 글(영어)', when: '12월 9일 적용 예상',
     lead: 'K/DA와 가렌, 베인이 약해지고 펜타킬, 요네, 덜 쓰이던 5코스트들이 강해져요.',
     groups: [
       ['시너지', [
