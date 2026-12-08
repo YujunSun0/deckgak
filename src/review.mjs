@@ -45,10 +45,10 @@ export function problems(d, duration) {
   return [...new Set(out)];
 }
 
-const lock = (tx) => tx`select pg_advisory_xact_lock(19001)`; // 자동 저장(save.mjs)과 겹치지 않게 한다
+export const lock = (tx) => tx`select pg_advisory_xact_lock(19001)`; // 자동 저장(save.mjs)과 겹치지 않게 한다
 
 // 승인된 영상이 하나라도 있으면 승인, 없고 대기가 있으면 대기, 모두 거절이면 거절
-const refresh = (tx, deckId) => tx`update decks d set updated_at = now(), status = (
+export const refresh = (tx, deckId) => tx`update decks d set updated_at = now(), status = (
   select case when bool_or(status = 'approved') then 'approved' when bool_or(status = 'pending') then 'pending' else 'rejected' end
   from deck_sources where deck_id = d.id) where id = ${deckId}`;
 

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { compare } from './merge.mjs';
+import { patchAt } from './patch.mjs';
 
 const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const items = new Set(terms.items);
@@ -40,9 +41,9 @@ export async function saveVideo(tx, { video: v, model, result }) {
   if (old?.status === 'done') return ['이미 저장됨'];
 
   await tx`insert into channels (id, name) values (${v.channelId}, ${v.channel}) on conflict (id) do update set name = excluded.name`;
-  await tx`insert into videos (id, channel_id, title, published_at, duration_sec, score, status, model, extracted)
-    values (${v.id}, ${v.channelId}, ${v.title}, ${v.publishedAt}, ${v.sec}, ${v.score ?? null}, 'done', ${model}, ${tx.json(result)})
-    on conflict (id) do update set status = 'done', model = excluded.model, extracted = excluded.extracted, error = null`;
+  await tx`insert into videos (id, channel_id, title, published_at, duration_sec, patch, score, status, model, extracted)
+    values (${v.id}, ${v.channelId}, ${v.title}, ${v.publishedAt}, ${v.sec}, ${patchAt(v.publishedAt)}, ${v.score ?? null}, 'done', ${model}, ${tx.json(result)})
+    on conflict (id) do update set status = 'done', patch = excluded.patch, model = excluded.model, extracted = excluded.extracted, error = null`;
 
   const log = [];
   for (const deck of result.decks) {
@@ -58,9 +59,12 @@ export async function saveVideo(tx, { video: v, model, result }) {
     let target = same.size === 1 ? [...same.values()][0] : null;
     if (target) {
       log.push(`합침: ${deck.deck_name} → ${target.name} (${target.reason})`);
+      // 만료된 덱이 새 영상에 다시 나오면, 전에 승인한 적이 있을 때만 바로 승인 상태로 돌아온다.
       const fresh = Date.now() - Date.parse(v.publishedAt) <= 7 * 86_400_000;
-      await tx`update decks set updated_at = now(), carry = coalesce(carry, ${deck.carry}), play_style = coalesce(play_style, ${deck.play_style}),
-        status = case when status = 'expired' and ${fresh}::boolean then 'approved' else status end where id = ${target.id}`;
+      await tx`update decks d set updated_at = now(), carry = coalesce(carry, ${deck.carry}), play_style = coalesce(play_style, ${deck.play_style}),
+        status = case when status = 'expired' and ${fresh}::boolean
+          then case when exists (select 1 from deck_sources where deck_id = d.id and status = 'approved') then 'approved' else 'pending' end
+          else status end where id = ${target.id}`;
     } else {
       [target] = await tx`insert into decks (name, carry, play_style) values (${deck.deck_name}, ${deck.carry}, ${deck.play_style}) returning id`;
       log.push(`새 덱: ${deck.deck_name}`);

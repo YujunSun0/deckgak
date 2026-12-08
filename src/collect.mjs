@@ -1,0 +1,156 @@
+// 매일 하는 일: 영상 찾기 → 추출 → 다른 모델로 점검 → 만료 처리
+import { checkPrompt, checkSchema, claimsOf, decide } from './check.mjs';
+import { extractPrompt, extractSchema } from './extract.mjs';
+import { QuotaError, watch } from './gemini.mjs';
+import { currentPatch, patchAt } from './patch.mjs';
+import { lock, refresh } from './review.mjs';
+import { insertConditions, saveVideo, warningsOf } from './save.mjs';
+import { details, findIds, score, seconds, skipReason } from './youtube.mjs';
+
+export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash']; // 무료 한도가 모델마다 따로 있다
+const DAY = 86_400_000;
+const PASS = 4;
+
+export async function findVideos(sql) {
+  const registered = new Set((await sql`select id from channels where status = 'registered'`).map((r) => r.id));
+  const blocked = new Set((await sql`select id from channels where status = 'blocked'`).map((r) => r.id));
+  const items = await details(await findIds([...registered], currentPatch()));
+  const count = { found: items.length, queued: 0, skipped: 0 };
+  for (const v of items) {
+    const { channelId, channelTitle, title, publishedAt } = v.snippet;
+    const points = score(v, registered.has(channelId));
+    const skip = blocked.has(channelId) ? '차단한 채널' : skipReason(v) ?? (points < PASS ? '점수 미달' : null);
+    await sql`insert into channels (id, name) values (${channelId}, ${channelTitle}) on conflict (id) do update set name = excluded.name`;
+    const [row] = await sql`insert into videos (id, channel_id, title, published_at, duration_sec, patch, score, status, skip_reason)
+      values (${v.id}, ${channelId}, ${title}, ${publishedAt}, ${seconds(v.contentDetails.duration)}, ${patchAt(publishedAt)}, ${points}, ${skip ? 'skipped' : 'queued'}, ${skip})
+      on conflict (id) do nothing returning status`;
+    if (row) count[row.status]++;
+  }
+  return count;
+}
+
+// 등록 채널 15개 + 새 채널 5개. 한쪽이 남으면 다른 쪽이 쓴다.
+export function pick(rows, limit = 20, reserved = 15) {
+  const reg = rows.filter((r) => r.registered), other = rows.filter((r) => !r.registered);
+  const chosen = [...reg.slice(0, reserved), ...other.slice(0, limit - reserved)];
+  const rest = rows.filter((r) => !chosen.includes(r));
+  return [...chosen, ...rest.slice(0, Math.max(0, limit - chosen.length))].slice(0, limit);
+}
+
+async function nextVideos(sql, limit) {
+  const rows = await sql`select v.*, c.name channel, c.status = 'registered' registered from videos v join channels c on c.id = v.channel_id
+    where v.status in ('queued', 'processing', 'failed') and v.attempts < 3 and v.published_at > now() - interval '7 days' and c.status <> 'blocked'
+    order by v.score desc, v.published_at desc`;
+  return pick(rows, limit);
+}
+
+async function extract(sql, v, model) {
+  await sql`update videos set status = 'processing' where id = ${v.id}`;
+  try {
+    const result = await watch({ model, videoId: v.id, prompt: extractPrompt, schema: extractSchema });
+    const video = { id: v.id, title: v.title, channel: v.channel, channelId: v.channel_id, publishedAt: new Date(v.published_at).toISOString(), sec: v.duration_sec, score: v.score };
+    return await sql.begin((tx) => saveVideo(tx, { video, model, result }));
+  } catch (e) {
+    if (e instanceof QuotaError) await sql`update videos set status = 'queued' where id = ${v.id}`;
+    else await sql`update videos set status = 'failed', attempts = attempts + 1, error = ${String(e.message).slice(0, 500)} where id = ${v.id}`;
+    throw e;
+  }
+}
+
+// 영상 하나의 검수 대기 항목을 모두 점검한다.
+export async function checkVideo(sql, videoId, model, { autoApprove = false, ask = watch } = {}) {
+  const sources = await sql`select s.id, s.detail, v.duration_sec from deck_sources s join videos v on v.id = s.video_id
+    where s.video_id = ${videoId} and s.status = 'pending' and s.check_result is null order by s.id`;
+  const count = { approve: 0, trim: 0, hold: 0 };
+  const claims = sources.flatMap((s) => claimsOf(s.detail).map((c) => ({ ...c, source: s.id, deck: s.detail.deck_name })));
+  claims.forEach((c, i) => { c.id = i + 1; });
+  let verdicts = new Map();
+  if (claims.length) {
+    const r = await ask({ model, videoId, prompt: checkPrompt(claims), schema: checkSchema });
+    verdicts = new Map(r.verdicts.map((x) => [x.id, x]));
+  }
+  await sql.begin(async (tx) => {
+    await lock(tx);
+    for (const s of sources) {
+      // 점검하는 사이에 사용자가 검수했으면 건드리지 않는다.
+      const [now] = await tx`select deck_id from deck_sources where id = ${s.id} and status = 'pending' for update`;
+      if (!now) continue;
+      const mine = claims.filter((c) => c.source === s.id).map((c) => ({ key: c.key, i: c.i, verdict: verdicts.get(c.id)?.verdict, reason: verdicts.get(c.id)?.reason }));
+      const d = decide(s.detail, mine, s.duration_sec);
+      count[d.decision]++;
+      const result = { model, at: new Date().toISOString(), decision: d.decision, reason: d.reason, removed: d.removed };
+      const approve = autoApprove && d.decision !== 'hold';
+      await tx`update deck_sources set detail = ${tx.json(d.detail)}, warnings = ${warningsOf(d.detail, s.duration_sec)}, check_result = ${tx.json(result)},
+        status = ${approve ? 'approved' : 'pending'} where id = ${s.id}`;
+      if (d.decision === 'trim') {
+        await tx`delete from deck_conditions where source_id = ${s.id}`;
+        await insertConditions(tx, s.id, d.detail);
+      }
+      if (approve) await refresh(tx, now.deck_id);
+    }
+    await tx`update videos set checked_at = now() where id = ${videoId}`;
+  });
+  return count;
+}
+
+export async function analyze(sql, { limit = 20, until = Infinity, autoApprove = false, log = console.log } = {}) {
+  const alive = new Set(MODELS);
+  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [] };
+  const check = async (id, usedModel) => {
+    const model = MODELS.find((m) => m !== usedModel && alive.has(m));
+    if (!model) return;
+    try {
+      const c = await checkVideo(sql, id, model, { autoApprove });
+      sum.checked++;
+      for (const k of Object.keys(c)) sum[k] += c[k];
+      log(`  점검 ${id}: 통과 ${c.approve}, 일부 삭제 ${c.trim}, 보류 ${c.hold}`);
+    } catch (e) {
+      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { sum.checkFailed++; log(`  점검 실패 ${id}: ${e.message}`); }
+    }
+  };
+  // 어제 점검하지 못한 영상부터
+  for (const v of await sql`select id, model from videos where status = 'done' and checked_at is null and published_at > now() - interval '7 days' order by published_at desc`) {
+    if (Date.now() > until || !alive.size) break;
+    await check(v.id, v.model);
+  }
+  const queue = await nextVideos(sql, limit);
+  while (queue.length && alive.size && Date.now() < until) {
+    const v = queue[0], model = MODELS.find((m) => alive.has(m));
+    try {
+      log(`${v.id} ${v.title}`);
+      const lines = await extract(sql, v, model);
+      queue.shift();
+      sum.extracted++;
+      sum.decks += lines.filter((l) => /^(새 덱|합침)/.test(l)).length;
+      lines.forEach((l) => log(`  ${l}`));
+      await check(v.id, model);
+    } catch (e) {
+      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { queue.shift(); sum.failed++; log(`  실패: ${e.message}`); }
+    }
+  }
+  return sum;
+}
+
+// 지워진 영상 정리, 유튜브 데이터 갱신, 7일 지난 덱 만료
+export async function tidy(sql) {
+  const live = await sql`select id from videos where status <> 'skipped'`;
+  const found = new Map((await details(live.map((r) => r.id))).filter((v) => v.status.privacyStatus !== 'private').map((v) => [v.id, v]));
+  const gone = live.map((r) => r.id).filter((id) => !found.has(id));
+  // 유튜브 오류로 한꺼번에 빠진 것일 수 있으면 아무것도 바꾸지 않는다.
+  const trust = gone.length <= Math.max(3, live.length * 0.2);
+  for (const [id, v] of found) await sql`update videos set title = ${v.snippet.title}, fetched_at = now() where id = ${id}`;
+  if (trust) for (const id of gone) {
+    await sql.begin(async (tx) => {
+      await lock(tx);
+      const rows = await tx`update deck_sources set status = 'rejected' where video_id = ${id} returning deck_id`;
+      await tx`update videos set status = 'skipped', skip_reason = '삭제 또는 비공개' where id = ${id}`;
+      for (const r of rows) await refresh(tx, r.deck_id);
+    });
+  }
+  // 유튜브 데이터는 30일 넘게 보관하지 않는다.
+  const old = await sql`delete from videos where status = 'skipped' and fetched_at < now() - interval '29 days' returning id`;
+  const expired = await sql`update decks d set status = 'expired', updated_at = now() where status in ('approved', 'pending')
+    and not exists (select 1 from deck_sources s join videos v on v.id = s.video_id where s.deck_id = d.id and s.status <> 'rejected' and v.published_at > now() - ${`${7 * DAY} milliseconds`}::interval)
+    returning id`;
+  return { gone: trust ? gone.length : `확인 필요 ${gone.length}`, oldVideos: old.length, expiredDecks: expired.length };
+}

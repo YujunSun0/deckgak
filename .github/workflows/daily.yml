@@ -1,0 +1,31 @@
+name: 매일 수집
+on:
+  schedule:
+    - cron: '47 19 * * *' # 한국 시간 04:47. 정각에는 실행이 밀리기 쉽다.
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 분석할 영상 수
+        default: '20'
+concurrency: daily
+permissions:
+  contents: read
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 190
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/daily.mjs --limit "$LIMIT"
+        env:
+          LIMIT: ${{ inputs.limit || '20' }}
+          MAX_MINUTES: '150'
+          AUTO_APPROVE: 'false' # 사용자가 새 영상 결과 20개를 채점한 뒤에만 true로 바꾼다
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}

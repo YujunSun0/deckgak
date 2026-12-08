@@ -1,23 +1,14 @@
-// F-02: 유튜브 영상에서 덱과 조건을 추출해 data/extracted/<모델>/<영상ID>.json에 저장한다.
-// 실행: node --env-file=... scripts/extract.mjs <모델,예비모델> <영상ID...>   (이미 있는 결과는 건너뜀)
-// 무료 등급은 모델마다 하루 요청 한도가 있다(3.8 Flash 20회). 한도에 닿으면 예비 모델로 넘어가고, 모두 닿으면 멈춘다.
-import https from 'node:https';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+// F-02: 영상에서 덱과 조건을 뽑는 지시문과 형식
+import { readFileSync } from 'node:fs';
 
-const KEY = process.env.GEMINI_API_KEY;
-const [modelArg, ...ids] = process.argv.slice(2);
-const models = (modelArg ?? '').split(',').filter(Boolean);
-if (!KEY || !models.length || !ids.length) throw new Error('키, 모델, 영상 ID가 필요합니다.');
-const terms = JSON.parse(await readFile('data/terms.json', 'utf8'));
-const { rows } = JSON.parse(await readFile('data/candidates.json', 'utf8'));
-
+const terms = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const champ = { type: 'string', enum: [...new Set(terms.champions.map((c) => c.name))] };
 const champs = { type: 'array', items: champ };
 const str = { type: 'string' }, strs = { type: 'array', items: str };
 const nstr = { type: ['string', 'null'] }, time = { type: 'string', description: '근거가 나오는 영상 시각. 반드시 MM:SS' };
-const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
-const arr = (o) => ({ type: 'array', items: o });
-const schema = obj({
+export const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
+export const arr = (o) => ({ type: 'array', items: o });
+export const extractSchema = obj({
   video_type: { type: 'string', enum: ['덱 공략', '여러 덱 정리', '실제 플레이', '운영 팁', '기타'] },
   decks: arr(obj({
     deck_name: str, carry: nstr,
@@ -48,7 +39,7 @@ const schema = obj({
   tips: arr(obj({ claim: str, reason: nstr, time })),
 });
 
-const prompt = `너는 롤토체스(TFT) 시즌 19 영상 분석가다. 영상의 음성과 화면을 모두 보고 덱 정보를 추출하라.
+export const extractPrompt = `너는 롤토체스(TFT) 시즌 19 영상 분석가다. 영상의 음성과 화면을 모두 보고 덱 정보를 추출하라.
 
 가장 중요한 것은 "언제 이 덱을 가는가(go_routes)"와 "언제 포기하는가(stop_conditions)"다.
 
@@ -94,71 +85,3 @@ core_items도 화면의 작은 그림으로 추측하지 말고 말이나 자막
 챔피언: ${terms.champions.map((c) => c.name).join(', ')}
 시너지: ${terms.traits.join(', ')}
 아이템: ${terms.items.join(', ')}`;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// fetch는 첫 응답을 5분까지만 기다려서, 혼잡할 때 끊기지 않도록 https를 쓴다.
-const post = (url, body) => new Promise((resolve, reject) => {
-  const req = https.request(url, { method: 'POST', timeout: 900_000, headers: { 'x-goog-api-key': KEY, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, (res) => {
-    const chunks = [];
-    res.on('data', (c) => chunks.push(c)).on('error', reject).on('end', () => resolve({ status: res.statusCode, ok: res.statusCode === 200, raw: Buffer.concat(chunks).toString('utf8') }));
-  });
-  req.on('timeout', () => req.destroy(new Error('15분 초과'))).on('error', reject).end(body);
-});
-
-class QuotaError extends Error {}
-async function call(id, model) {
-  // 고화질(resolution: high)로도 배치 그림은 못 읽어(data/eval 참고) 낮은 화질을 쓴다. 최종 배치는 라이엇 전적으로 채운다.
-  const body = JSON.stringify({
-    model, store: false,
-    input: [
-      { type: 'video', uri: `https://www.youtube.com/watch?v=${id}`, mime_type: 'video/mp4', resolution: 'low', processing: { type: 'static', fps: Number(process.env.FPS ?? 1) } },
-      { type: 'text', text: prompt },
-    ],
-    response_format: { type: 'text', mime_type: 'application/json', schema },
-  });
-  for (let n = 1; ; n++) {
-    let msg, retry = true;
-    try {
-      const res = await post('https://generativelanguage.googleapis.com/v1beta/interactions', body);
-      const { raw } = res;
-      if (res.ok) {
-        const j = JSON.parse(raw);
-        const text = (j.steps ?? []).flatMap((s) => s.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('');
-        if (j.status === 'completed' && text) return { text, usage: j.usage };
-        msg = `응답 없음: ${j.status} ${JSON.stringify((j.steps ?? []).map((s) => [s.type, Object.keys(s)])).slice(0, 300)}`;
-      } else {
-        if (res.status === 429 && /per day|PerDay/i.test(raw)) throw new QuotaError(`${model} 하루 한도 도달`);
-        retry = [429, 500, 503].includes(res.status);
-        msg = `${res.status} ${raw.replace(/\s+/g, ' ').slice(0, 900)}`;
-      }
-    } catch (e) {
-      if (e instanceof QuotaError) throw e;
-      msg = `${e.message} ${e.cause?.code ?? ''}`; }
-    if (n >= 3 || !retry) throw new Error(msg);
-    console.log(`  ${id} 재시도 ${n}: ${msg}`);
-    await sleep(20_000 * n);
-  }
-}
-
-const dir = process.env.OUT ?? 'data/extracted/v3';
-await mkdir(dir, { recursive: true });
-async function run(id) {
-  const file = `${dir}/${id}.json`;
-  if (await access(file).then(() => true, () => false)) { console.log(id, '이미 있음'); return; }
-  const t0 = Date.now();
-  try {
-    const model = models[0];
-    const r = await call(id, model);
-    const result = JSON.parse(r.text);
-    await writeFile(file, JSON.stringify({ video: rows.find((v) => v.id === id) ?? { id }, model, usage: r.usage, result }, null, 2));
-    console.log(id, `${Math.round((Date.now() - t0) / 1000)}초`, `덱 ${result.decks.length}`, `조건 ${result.decks.reduce((a, d) => a + d.go_routes.length, 0)}`, `포기 ${result.decks.reduce((a, d) => a + d.stop_conditions.length, 0)}`, `입력 ${r.usage.total_input_tokens} 출력 ${r.usage.total_output_tokens + r.usage.total_thought_tokens}`);
-  } catch (e) {
-    if (e instanceof QuotaError) { console.log(e.message); models.shift(); queue.unshift(id); return; }
-    console.log(id, '실패', e.message);
-  }
-}
-
-// 한도를 아끼려고 하나씩 처리한다. 남은 영상은 다음 실행 때 이어서 한다.
-const queue = [...new Set(ids)];
-while (queue.length && models.length) await run(queue.shift());
-if (queue.length) console.log(`남은 영상 ${queue.length}개: ${queue.join(' ')}`);
