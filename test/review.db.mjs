@@ -3,6 +3,7 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from '../src/db.mjs';
 import { saveVideo } from '../src/save.mjs';
+import { checkVideo } from '../src/collect.mjs';
 import { load, markDifferent, merge, review, split, UserError } from '../src/review.mjs';
 
 after(() => sql.end({ timeout: 5 }));
@@ -70,4 +71,16 @@ run('다른 덱이라고 하면 다시 안 물음', async (tx, [x, , z]) => {
   assert.ok((await load(tx)).pairs.some((p) => p.a === x.deck_id));
   await markDifferent(tx, { a: z.deck_id, b: x.deck_id });
   assert.ok(!(await load(tx)).pairs.some((p) => p.a === x.deck_id));
+});
+
+run('자동 점검: 켜기 전에는 승인하지 않고, 켜면 통과한 것만 승인', async (tx, [x, y]) => {
+  const fake = Object.assign((...a) => tx(...a), { begin: (fn) => fn(tx) });
+  const ask = async () => ({ verdicts: [{ id: 1, verdict: '맞음', reason: '' }, { id: 2, verdict: '틀림', reason: '다름' }] });
+  assert.deepEqual(await checkVideo(fake, 't1', 'm', { ask }), { approve: 1, trim: 0, hold: 1 });
+  const all = await tx`select status, check_result->>'decision' d from deck_sources where video_id = 't1' order by id`;
+  assert.deepEqual(all.map((r) => [r.status, r.d]), [['pending', 'approve'], ['pending', 'hold']]);
+  await tx`update deck_sources set check_result = null where video_id = 't1'`;
+  await checkVideo(fake, 't1', 'm', { ask, autoApprove: true });
+  const st = await tx`select id, status from deck_sources where video_id = 't1' order by id`;
+  assert.deepEqual(st.map((r) => r.status), ['approved', 'pending']);
 });

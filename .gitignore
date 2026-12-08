@@ -15,3 +15,6 @@ data/champions.png
 data/extracted/
 data/eval/*/
 채점표*.html
+
+next-env.d.ts
+*.tsbuildinfo

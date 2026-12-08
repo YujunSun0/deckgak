@@ -1,4 +1,5 @@
 // 매일 하는 일: 영상 찾기 → 추출 → 다른 모델로 점검 → 만료 처리
+import { createMatcher } from './boards.mjs';
 import { checkPrompt, checkSchema, claimsOf, decide } from './check.mjs';
 import { extractPrompt, extractSchema } from './extract.mjs';
 import { QuotaError, watch } from './gemini.mjs';
@@ -58,7 +59,7 @@ async function extract(sql, v, model) {
 }
 
 // 영상 하나의 검수 대기 항목을 모두 점검한다.
-export async function checkVideo(sql, videoId, model, { autoApprove = false, ask = watch } = {}) {
+export async function checkVideo(sql, videoId, model, { autoApprove = false, ask = watch, itemWarning = null } = {}) {
   const sources = await sql`select s.id, s.detail, v.duration_sec from deck_sources s join videos v on v.id = s.video_id
     where s.video_id = ${videoId} and s.status = 'pending' and s.check_result is null order by s.id`;
   const count = { approve: 0, trim: 0, hold: 0 };
@@ -77,6 +78,15 @@ export async function checkVideo(sql, videoId, model, { autoApprove = false, ask
       if (!now) continue;
       const mine = claims.filter((c) => c.source === s.id).map((c) => ({ key: c.key, i: c.i, verdict: verdicts.get(c.id)?.verdict, reason: verdicts.get(c.id)?.reason }));
       const d = decide(s.detail, mine, s.duration_sec);
+      if (itemWarning && d.decision !== 'hold') {
+        // 전적에서 그 챔피언이 거의 안 드는 아이템은 뺀다.
+        d.detail.core_items = d.detail.core_items.map((c) => ({ ...c, items: c.items.filter((item) => {
+          const w = itemWarning(c.champion, item);
+          if (w) d.removed.push({ text: `${c.champion}: ${item}`, verdict: '전적', reason: w });
+          return !w;
+        }) })).filter((c) => c.items.length);
+        if (d.removed.length) d.decision = 'trim';
+      }
       count[d.decision]++;
       const result = { model, at: new Date().toISOString(), decision: d.decision, reason: d.reason, removed: d.removed };
       const approve = autoApprove && d.decision !== 'hold';
@@ -95,12 +105,14 @@ export async function checkVideo(sql, videoId, model, { autoApprove = false, ask
 
 export async function analyze(sql, { limit = 20, until = Infinity, autoApprove = false, log = console.log } = {}) {
   const alive = new Set(MODELS);
+  const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
+  const itemWarning = games.length ? createMatcher(games).itemWarning : null;
   const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [] };
   const check = async (id, usedModel) => {
     const model = MODELS.find((m) => m !== usedModel && alive.has(m));
     if (!model) return;
     try {
-      const c = await checkVideo(sql, id, model, { autoApprove });
+      const c = await checkVideo(sql, id, model, { autoApprove, itemWarning });
       sum.checked++;
       for (const k of Object.keys(c)) sum[k] += c[k];
       log(`  점검 ${id}: 통과 ${c.approve}, 일부 삭제 ${c.trim}, 보류 ${c.hold}`);

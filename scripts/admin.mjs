@@ -3,12 +3,15 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { sql } from '../src/db.mjs';
+import { createMatcher } from '../src/boards.mjs';
+import { currentPatch } from '../src/patch.mjs';
 import { load, markDifferent, merge, review, split, UserError } from '../src/review.mjs';
 
 const PORT = 4919;
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
-// 전적 파일이 없으면 전적 비교만 빠진다.
-const matches = await import('./match-boards.mjs').catch((e) => { console.log('전적 비교 없이 시작:', e.message); return null; });
+// 저장된 전적이 없으면 전적 비교만 빠진다.
+const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
+const matches = games.length ? createMatcher(games) : null;
 
 const cache = new Map();
 function fromMatches(s) {

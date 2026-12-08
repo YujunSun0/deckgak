@@ -6,16 +6,29 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "check-secrets": "node scripts/check-secrets.mjs",
     "migrate": "node --env-file=.env scripts/migrate.mjs",
     "admin": "node --env-file=.env scripts/admin.mjs",
     "test:db": "node --env-file=.env --test \"test/*.db.mjs\"",
+    "riot": "node --env-file-if-exists=.env scripts/riot.mjs",
     "save": "node --env-file=.env scripts/save-results.mjs",
-    "daily": "node --env-file-if-exists=.env scripts/daily.mjs",
-    "review": "node scripts/build-review.mjs data/extracted/v3-final 채점표-v3.html"
+    "daily": "node --env-file-if-exists=.env scripts/daily.mjs"
   },
   "dependencies": {
-    "postgres": "^4.2.0"
+    "next": "^16.5.1",
+    "postgres": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
   }
 }

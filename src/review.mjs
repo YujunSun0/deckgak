@@ -132,7 +132,7 @@ export async function split(tx, { sourceId }) {
 }
 
 export async function load(sql) {
-  const sources = await sql`select s.id, s.deck_id, s.detail, s.warnings, s.status,
+  const sources = await sql`select s.id, s.deck_id, s.detail, s.warnings, s.status, s.check_result,
       d.name, d.carry, d.play_style, d.status deck_status, (select count(*)::int from deck_sources x where x.deck_id = d.id) sources,
       v.id video_id, v.title, v.published_at, v.duration_sec, c.name channel
     from deck_sources s join decks d on d.id = s.deck_id join videos v on v.id = s.video_id join channels c on c.id = v.channel_id
@@ -143,5 +143,9 @@ export async function load(sql) {
     where m.status = 'pending' and x.status <> 'rejected' and y.status <> 'rejected'
       and not exists (select 1 from deck_sources p join deck_sources q on p.video_id = q.video_id where p.deck_id = m.deck_a and q.deck_id = m.deck_b)
     order by m.deck_a, m.deck_b`;
-  return { sources, pairs };
+  // 자동 점검 채점: 점검을 통과한 항목을 그대로 승인했으면 맞은 것, 고치거나 거절했으면 틀린 것
+  const [grade] = await sql`select count(*)::int total, count(*) filter (where r.decision = 'approved')::int correct
+    from deck_sources s join lateral (select decision from reviews where source_id = s.id and decision <> 'reopened' order by id desc limit 1) r on true
+    where s.check_result->>'decision' in ('approve', 'trim')`;
+  return { sources, pairs, grade };
 }

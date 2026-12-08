@@ -227,6 +227,8 @@ function renderBody(keepScroll) {
       el('button', { className: 'small', onclick: async () => { if (confirm('이 영상의 내용을 별도의 덱으로 나눌까요?') && await act('/api/split', { sourceId: s.id })) { drafts.delete(s.id); render(); say('다른 덱으로 나눴어요.'); } } }, '다른 덱으로 나누기')) : '',
     el('div', { className: 'deck' }, input('name', '덱 이름'), input('carry', '캐리'), input('play_style', '운영 방식')),
     warns.length ? el('div', { className: 'box' }, el('b', { className: 'warn' }, '확인해 주세요'), warns.map((w) => el('div', {}, w))) : '',
+    s.check_result ? el('div', { className: 'box' }, el('b', {}, `자동 점검: ${{ approve: '통과', trim: '일부 삭제 후 통과', hold: '보류' }[s.check_result.decision]}`), s.check_result.reason ? ` (${s.check_result.reason})` : '',
+      s.check_result.removed.map((r) => el('div', { className: 'sub' }, `${s.check_result.decision === 'hold' ? '확인 안 됨' : '뺀 내용'} [${r.verdict}] ${r.text}${r.reason ? ` → ${r.reason}` : ''}`))) : '',
     ...SECTIONS.flatMap((x) => section(s, x)).flat().filter(Boolean),
     el('h3', {}, '실제 전적의 배치 (참고)'),
     ...(s.match?.levels.length ? s.match.levels.map((l) => el('div', { className: 'row' }, el('b', {}, `${l.level}레벨`), el('div', {}, tags(l.units)), el('span', { className: 'sub' }, `${l.games}판`)))
@@ -248,7 +250,7 @@ function renderList() {
   for (const s of inTab()) {
     if (s.video_id !== last) { box.append(el('h2', {}, `${s.channel} · ${s.title}`)); last = s.video_id; }
     box.append(el('button', { 'aria-current': s.id === cur, onclick: () => { cur = s.id; editing.clear(); render(); } },
-      el('span', {}, s.name), s.warnings.length || s.match?.warnings.length ? el('span', { className: 'warn' }, '확인 필요') : ''));
+      el('span', {}, s.name, s.check_result ? el('span', { className: 'sub' }, { approve: ' · 점검 통과', trim: ' · 점검 통과', hold: ' · 보류' }[s.check_result.decision]) : ''), s.warnings.length || s.match?.warnings.length ? el('span', { className: 'warn' }, '확인 필요') : ''));
   }
   box.scrollTop = top;
   box.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
@@ -279,7 +281,7 @@ function render() {
   const n = (t) => (t === 'pairs' ? S.pairs.length : S.sources.filter((s) => s.status === t).length);
   document.querySelector('nav').replaceChildren(...Object.entries(TABS).map(([k, label]) =>
     el('button', { 'aria-current': k === tab, onclick: () => { tab = k; cur = null; editing.clear(); render(); } }, `${label} ${n(k)}`)));
-  $('count').textContent = `검수 ${S.sources.length - n('pending')} / ${S.sources.length}`;
+  $('count').textContent = `검수 ${S.sources.length - n('pending')} / ${S.sources.length} · 자동 점검 채점 ${S.grade.total} / 20 (정확 ${S.grade.correct})`;
   document.querySelector('main').hidden = tab === 'pairs';
   $('pairs').hidden = tab !== 'pairs';
   if (tab === 'pairs') { $('yt').removeAttribute('src'); playing = ''; return renderPairs(); }

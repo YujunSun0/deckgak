@@ -1,0 +1,114 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
+import { ago, allDecks, BAND, num, patchNow, pct, watchUrl, when, type Detail, type Source } from '@/lib/decks';
+
+export const dynamic = 'force-dynamic';
+type Props = { params: Promise<{ id: string }> };
+const find = async (p: Props['params']) => {
+  const { id } = await p;
+  return (await allDecks()).find((d) => d.id === id);
+};
+export async function generateMetadata({ params }: Props) {
+  return { title: (await find(params))?.name ?? '없는 덱' };
+}
+
+// 여러 영상의 항목을 한데 모으고, 어느 영상에서 나왔는지 함께 남긴다.
+type Lists = Pick<Detail, 'go_routes' | 'stop_conditions' | 'core_items' | 'boards' | 'augments' | 'item_moves' | 'steps'>;
+function gather<K extends keyof Lists>(sources: Source[], key: K) {
+  return sources.flatMap((source) => (source.detail[key] as Lists[K][number][]).map((row) => ({ row, source })));
+}
+const At = ({ source, time }: { source: Source; time: string }) => <a className="at" href={watchUrl(source.video_id, time)} target="_blank" rel="noopener">▶ {source.channel} {time}</a>;
+
+export default async function Page({ params }: Props) {
+  const d = await find(params);
+  if (!d) notFound();
+  const go = gather(d.sources, 'go_routes'), stop = gather(d.sources, 'stop_conditions'), items = gather(d.sources, 'core_items');
+  const steps = gather(d.sources, 'steps'), augs = gather(d.sources, 'augments'), moves = gather(d.sources, 'item_moves'), boards = gather(d.sources, 'boards');
+  const early = boards.filter((b) => b.row.kind !== '최종'), spoken = boards.filter((b) => b.row.kind === '최종');
+  const s = d.stat;
+  const boardRows = (list: typeof boards, label: (b: (typeof boards)[number]['row']) => string) => list.map(({ row, source }, i) => (
+    <div className="level" key={i}>
+      <b>{label(row)}</b>
+      <div>
+        <Units names={row.units} size={40} />
+        {row.optional.length > 0 && <div className="opt"><span className="sub">바꿔 넣기</span><Units names={row.optional} size={32} /></div>}
+        {row.note && <p className="sub">{row.note}</p>}
+        <At source={source} time={row.time} />
+      </div>
+    </div>
+  ));
+  return (
+    <>
+      <div className="deck-title page"><Tier tier={s?.tier} /><h1>{d.name}</h1><Badges list={d.badges} /></div>
+      <p className="sub">{[d.carry && `캐리 ${d.carry}`, d.play_style, `최근 7일 채널 ${d.buzz}곳`].filter(Boolean).join(' · ')}</p>
+      {d.status === 'expired' && <p className="notice">최근 7일 동안 새 영상이 없어 추천에서는 내려간 덱이에요.</p>}
+      {d.sameAs && <p className="notice">대표 배치가 <Link href={`/decks/${d.sameAs.id}`}>{d.sameAs.name}</Link>와 같아서, 성적은 그 덱에서 함께 셌어요.</p>}
+      {!d.sameAs && s && s.games > 0 && (
+        <div className={s.tier ? '' : 'dim'}>
+          <dl className="numbers">
+            <div><dt>평균 등수</dt><dd>{num(s.avg_place)}</dd></div>
+            <div><dt>4등 이내</dt><dd>{pct(s.top4)}</dd></div>
+            <div><dt>1등</dt><dd>{pct(s.win)}</dd></div>
+            <div><dt>표본</dt><dd>{s.games.toLocaleString()}판</dd></div>
+          </dl>
+          <p className="sub">패치 {patchNow()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
+        </div>
+      )}
+
+      <div className="two">
+        <section className="card go">
+          <h2>이러면 간다</h2>
+          {go.length ? (
+            <ul className="plain">{go.map(({ row, source }, i) => (
+              <li key={i}>
+                <p>{row.summary}</p>
+                {row.all_of.some((c) => c.names.length) && <div className="conds">{row.all_of.flatMap((c) => c.names).map((n, j) => <Named key={j} name={n} />)}</div>}
+                <At source={source} time={row.time} />
+              </li>
+            ))}</ul>
+          ) : <p className="sub">영상에서 말하지 않았어요.</p>}
+        </section>
+        <section className="card stop">
+          <h2>이러면 포기</h2>
+          {stop.length ? <ul className="plain">{stop.map(({ row, source }, i) => <li key={i}><p>{row.text}</p><At source={source} time={row.time} /></li>)}</ul> : <p className="sub">영상에서 말하지 않았어요.</p>}
+        </section>
+      </div>
+
+      <section>
+        <h2>최종 배치 <small>실제 전적</small></h2>
+        {d.final ? (
+          <>
+            {d.final.levels.map((l) => <div className="level" key={l.level}><b>{l.level}레벨</b><Units names={l.units} size={48} label /></div>)}
+            <p className="sub">비슷한 배치 {d.final.cluster}개 중 레벨별로 가장 흔한 배치예요.</p>
+          </>
+        ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
+      </section>
+      {spoken.length > 0 && <section><h2>영상이 알려준 배치</h2>{boardRows(spoken, (b) => (b.level ? `${b.level}레벨` : '최종'))}</section>}
+      {items.length > 0 && (
+        <section>
+          <h2>아이템</h2>
+          <div className="grid small">{items.map(({ row, source }, i) => (
+            <div className="card holder" key={i}>
+              <Icon kind="unit" name={row.champion} size={48} />
+              <div>
+                <strong>{row.champion}</strong>
+                <div className="icons">{row.items.map((n, j) => <Icon key={j} kind="item" name={n} size={32} />)}</div>
+                <p className="sub">{row.items.join(', ')}</p>
+                <At source={source} time={row.time} />
+              </div>
+            </div>
+          ))}</div>
+        </section>
+      )}
+      {early.length > 0 && <section><h2>초중반 빌드업</h2>{boardRows(early, (b) => `${b.kind === '중반' ? '중반' : '초반'}${b.level ? ` ${b.level}레벨` : ''}`)}</section>}
+      {steps.length > 0 && <section><h2>운영 순서</h2><ol className="steps">{steps.map(({ row, source }, i) => <li key={i}><b>{row.stage ?? '·'}</b><div><p>{row.action}</p>{row.reason && <p className="sub">{row.reason}</p>}<At source={source} time={row.time} /></div></li>)}</ol></section>}
+      {augs.length > 0 && <section><h2>증강</h2><ul className="plain">{augs.map(({ row, source }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}<At source={source} time={row.time} /></li>)}</ul></section>}
+      {moves.length > 0 && <section><h2>아이템 옮기기</h2><ul className="plain">{moves.map(({ row, source }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /><At source={source} time={row.time} /></li>)}</ul></section>}
+      <section>
+        <h2>출처 영상</h2>
+        <ul className="plain">{d.sources.map((x) => <li key={x.id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">{x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>)}</ul>
+      </section>
+    </>
+  );
+}

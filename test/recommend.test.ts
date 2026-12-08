@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { make, recommend } from '../src/recommend.mjs';
+const recipes = JSON.parse(readFileSync(new URL('../data/recipes.json', import.meta.url), 'utf8'));
+const now = Date.parse('2026-12-08T00:00:00Z');
+const cond = (type: string, names: string[], text = names.join()) => ({ type, names, text });
+const deck = (id: number, all_of: object[], o: { days?: number; patch?: string; core?: object[] } = {}) => ({ id, name: `덱${id}`, final: null, sources: [{ published_at: new Date(now - (o.days ?? 0) * 864e5), patch: o.patch ?? 'p',
+  detail: { go_routes: [{ summary: '', all_of, time: '00:01' }], core_items: o.core ?? [], boards: [], steps: [] } }] });
+const go = (s: object, ...decks: object[]) => recommend({ items: [], units: [], stage: null, ...s }, decks, { recipes, patch: 'p', now }).map((x: { deck: { id: number } }) => x.deck.id);
+const u = (name: string, count: number | null = null, star: number | null = null) => ({ name, count, star });
+
+test('재료를 두 번 쓰지 않는다', () => assert.deepEqual(make(['B.F. 대검', '연습용 장갑', '여신의 눈물'], ['무한의 대검', '정의의 손길'], recipes), ['무한의 대검']));
+test('아이템과 기물이 맞는 덱을 먼저', () => assert.deepEqual(go({ items: ['B.F. 대검', '연습용 장갑'], units: [u('비에고')] },
+  deck(1, [cond('기물', ['아리'])]), deck(2, [cond('아이템', ['무한의 대검']), cond('기물', ['비에고'])])), [2]));
+test('7일 지난 덱은 뺀다', () => assert.deepEqual(go({ units: [u('비에고')] }, deck(1, [cond('기물', ['비에고'])], { days: 8 })), []));
+test('여럿 중 하나면 되는 조건', () => assert.deepEqual(go({ items: ['B.F. 대검', '연습용 장갑'] }, deck(1, [cond('아이템', ['B.F. 대검', '쇠사슬 조끼', '여신의 눈물', '연습용 장갑'], '시작 아이템 중 2개 이상')]), deck(2, [cond('아이템', ['무한의 대검', '죽음의 검'], '무한의 대검 또는 죽음의 검')])).length, 2));
+test('최신 영상이 먼저', () => assert.deepEqual(go({ units: [u('비에고')] }, deck(1, [cond('기물', ['비에고'])], { days: 5 }), deck(2, [cond('기물', ['비에고'])], { days: 1 })), [2, 1]));
+test('이전 패치는 뒤로', () => assert.deepEqual(go({ units: [u('비에고')] }, deck(1, [cond('기물', ['비에고'])], { patch: 'old' }), deck(2, [cond('기물', ['비에고'])], { days: 3 })), [2, 1]));
+test('맞는 게 없으면 빈 목록', () => { assert.deepEqual(go({ units: [u('아리')] }, deck(1, [cond('기물', ['비에고'])])), []); assert.deepEqual(go({}, deck(1, [cond('기물', ['비에고'])])), []); });
+test('AP템처럼 이름 없는 조건', () => assert.deepEqual(go({ items: ['여신의 눈물'] }, deck(1, [cond('아이템', [], 'AD템')]), deck(2, [cond('아이템', [], 'AP템')])), [2]));
+test('2성 조건은 3장이면 맞음', () => assert.deepEqual(go({ units: [u('직스', 3)] }, deck(1, [cond('기물', ['직스'], '직스 3성')]), deck(2, [cond('기물', ['직스'], '직스 2성')])), [2, 1]));
+test('시점이 지난 경로는 낮춘다', () => { const d = deck(1, [cond('기물', ['비에고'], '2-1 이전에 비에고')]); assert.equal(recommend({ items: [], units: [u('비에고')], stage: '3-2' }, [d], { recipes, patch: 'p', now })[0].fit < 0.7, true); });
+test('증강 조건만 있는 덱은 같은 조건이면 뒤로', () => assert.deepEqual(go({ items: ['무한의 대검'] }, deck(1, [cond('증강', ['가'])], { core: [{ champion: '비에고', items: ['무한의 대검'] }] }), deck(2, [cond('아이템', ['무한의 대검'])])), [2, 1]));
