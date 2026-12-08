@@ -15,18 +15,18 @@ const load = () => (cache ??= fetch('/tips').then((r) => { if (!r.ok) throw new 
 // data-tip="unit:카이사"가 붙은 곳 어디서나 말풍선을 띄운다. 마우스는 올리기, 터치는 탭(버튼은 길게 누르기).
 export function Tips() {
   const [data, setData] = useState<Record<string, Tip>>({});
-  const [on, setOn] = useState<{ key: string; el: Element } | null>(null);
+  const [on, setOn] = useState<{ key: string; el: Element; touch: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
 
   useEffect(() => setOn(null), [path]);
   useEffect(() => {
-    let timer = 0, hold = 0, touch = false, held = false, x = 0, y = 0;
+    let timer = 0, hold = 0, closed = 0, shown = false, over: Element | null = null, touch = false, held = false, x = 0, y = 0;
     const at = (t: EventTarget | null) => (t instanceof Element ? t.closest('[data-tip]') : null);
     const inBox = (t: EventTarget | null) => t instanceof Node && !!box.current?.contains(t);
-    const show = (el: Element) => { setOn({ key: el.getAttribute('data-tip')!, el }); load().then(setData, () => setOn(null)); };
+    const show = (el: Element) => { shown = true; setOn({ key: el.getAttribute('data-tip')!, el, touch }); load().then(setData, () => setOn(null)); };
     const later = (f: () => void, ms: number) => { clearTimeout(timer); timer = window.setTimeout(f, ms); };
-    const hide = () => { clearTimeout(timer); setOn(null); };
+    const hide = () => { clearTimeout(timer); if (shown) closed = Date.now(); shown = false; setOn(null); };
     const on = <K extends keyof DocumentEventMap>(name: K, f: (e: DocumentEventMap[K]) => void) => {
       document.addEventListener(name, f, true);
       return () => document.removeEventListener(name, f, true);
@@ -35,10 +35,14 @@ export function Tips() {
       on('pointerover', (e) => {
         if (e.pointerType !== 'mouse') return;
         const el = at(e.target);
-        if (el) later(() => show(el), el.closest('button') ? 400 : 120);
-        else if (inBox(e.target)) clearTimeout(timer);
-        else later(hide, 180);
+        if (el === over) return;
+        over = el;
+        // 벗어나면 바로 닫고, 방금까지 보고 있었으면 다음 것은 기다리지 않고 띄운다.
+        const quick = shown || Date.now() - closed < 300;
+        hide();
+        if (el) { if (quick) show(el); else later(() => show(el), el.closest('button') ? 150 : 60); }
       }),
+      on('pointerout', (e) => { if (e.pointerType === 'mouse' && !e.relatedTarget) { over = null; hide(); } }),
       on('pointerdown', (e) => {
         touch = e.pointerType !== 'mouse'; held = false; x = e.clientX; y = e.clientY;
         clearTimeout(hold);
@@ -60,7 +64,7 @@ export function Tips() {
       on('focusin', (e) => { const el = at(e.target); if (el && el.matches(':focus-visible')) show(el); }),
       on('focusout', (e) => { if (at(e.target) && !inBox(e.relatedTarget)) hide(); }),
       on('keydown', (e) => { if (e.key === 'Escape') hide(); }),
-      on('scroll', (e) => { if (!inBox(e.target)) setOn(null); }),
+      on('scroll', (e) => { if (!inBox(e.target)) { shown = false; setOn(null); } }),
     ];
     return () => { clearTimeout(timer); clearTimeout(hold); off.forEach((f) => f()); };
   }, []);
@@ -80,7 +84,7 @@ export function Tips() {
   if (!on || !tip) return null;
   const name = on.key.slice(on.key.indexOf(':') + 1), unit = !!tip.cost;
   return (
-    <div className="tip" ref={box} role="tooltip">
+    <div className={on.touch ? 'tip touch' : 'tip'} ref={box} role="tooltip">
       <div className="tip-head">
         {tip.icon && <img src={tip.icon} alt="" className={unit ? `icon unit cost${tip.cost}` : 'icon'} width={44} height={44} />}
         <div><strong>{name}</strong>{unit && <small>{tip.cost}코스트{tip.stat ? ` · ${tip.stat}` : ''}</small>}{tip.sub && <small>{tip.sub}</small>}</div>

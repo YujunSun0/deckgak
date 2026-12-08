@@ -98,6 +98,8 @@ button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: no
 
 /* 말풍선 */
 .tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .88rem; line-height: 1.5 }
+/* 마우스로 볼 때는 말풍선이 뒤의 그림을 막지 않는다 */
+.tip:not(.touch) { pointer-events: none }
 .tip-head { display: flex; gap: 10px; align-items: center }
 .tip-head strong { display: block; font-size: 1.05rem; line-height: 1.3 }
 .tip small { color: var(--sub); font-size: .8rem }
