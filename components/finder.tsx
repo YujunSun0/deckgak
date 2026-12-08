@@ -32,6 +32,7 @@ const unitText = (u: Situation['units'][number]) => `${u.name}${u.count && u.cou
 const toText = (s: Situation) => [...s.items, ...s.units.map(unitText), ...(s.stage ? [s.stage] : [])].join(', ');
 // 부족한 조건(✕)이 있으면 점수가 높아도 몇 개 부족한지 알려준다.
 const fitWord = (h: Hit) => ['딱 이 각', '노려볼 각', '애매한 각', `조건 ${h.missing.length}개 부족`][grade(h)];
+const shortName = (n: string) => n.replace(/^(K\/DA|True Damage) /, '');
 const count = (a: string[], x: string) => a.filter((y) => y === x).length;
 
 const TierMark = ({ t }: { t: string | null }) => <span className={`tier tier-${t ?? 'none'}`} role="img" aria-label={t ? `${t} 티어` : '티어 없음'}>{t ?? '–'}</span>;
@@ -112,11 +113,11 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
   }, []);
 
   const grid = (list: Pick[], kind: 'unit' | 'item') => (
-    <div className="picks">{list.map((p) => {
+    <div className={`picks ${kind}s`}>{list.map((p) => {
       const u = s.units.find((x) => x.name === p.name), n = kind === 'item' ? count(s.items, p.name) : u ? (u.count ?? 1) : 0;
       return (
         <button type="button" key={p.name} className={`pick${n ? ' on' : ''}`} data-tip={`${kind}:${p.name}`} aria-label={`${p.name} 넣기${n ? `, 지금 ${n}` : ''}`} onClick={() => add(p.name)}>
-          <img src={p.icon} alt="" loading="lazy" className={`icon ${kind}${p.cost ? ` cost${p.cost}` : ''}`} />{n > 0 && <span className="num">{n}</span>}
+          <img src={p.icon} alt="" loading="lazy" className={`icon ${kind}${p.cost ? ` cost${p.cost}` : ''}`} />{kind === 'unit' && <span className="row-name">{shortName(p.name)}</span>}{n > 0 && <span className="num">{n}</span>}
         </button>
       );
     })}</div>
@@ -127,7 +128,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
     return <span key={key} className="icon-box" data-tip={`${kind}:${name}`}><img src={p.icon} alt={name} loading="lazy" className={`icon ${kind}${p.cost ? ` cost${p.cost}` : ''}`} style={style} /></span>;
   };
 
-  const line = (names: string[]) => <div className="row-units">{names.map((n) => <div key={n} className="row-unit"><span className="row-face">{face(n, 'unit', n)}<span className="row-name" aria-hidden="true">{n.replace(/^(K\/DA|True Damage) /, '')}</span></span></div>)}</div>;
+  const line = (names: string[]) => <div className="row-units">{names.map((n) => <div key={n} className="row-unit"><span className="row-face">{face(n, 'unit', n)}<span className="row-name" aria-hidden="true">{shortName(n)}</span></span></div>)}</div>;
 
   return (
     <div className="finder">
