@@ -319,7 +319,7 @@ html.locked { overflow: hidden }
 .row-emblem { font-weight: 500; color: var(--sub) }
 .trait-hex { flex: none; display: grid; place-items: center; width: 24px; height: 26px; background: var(--r); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%) }
 .trait-hex img { width: 16px; height: 16px; filter: brightness(0) }
-.bronze { --r: #b9835a } .silver { --r: #b4c2d6 } .gold { --r: #f2c94c } .unique { --r: #ff8f5e }
+.chromatic { --r: linear-gradient(135deg, #ffd1ec, #b9a5ff, #8fe9ff, #d8ffb0) } .bronze { --r: #b9835a } .silver { --r: #b4c2d6 } .gold { --r: #f2c94c } .unique { --r: #ff8f5e }
 /* 기물이 10개여도 한 줄에 들어간다 */
 .row-units { display: flex; gap: 4px; min-width: 0 }
 .row-unit { flex: 1 1 0; min-width: 0; max-width: 56px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start }
@@ -354,6 +354,16 @@ html.locked { overflow: hidden }
 .cell-name { max-width: 96%; padding: 0 4px; background: #080c1acc; border-radius: 4px; font-size: clamp(.5rem, 1.8cqw, .74rem); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .cell-items { display: flex; gap: 1px }
 .cell-items img { width: calc(var(--w) * .25); height: calc(var(--w) * .25); border-radius: 3px; border: 1px solid #080c1a }
+.carousel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; font-size: .9rem }
+.carousel b { margin-right: 4px }
+.carousel-item { display: inline-flex; align-items: center; gap: 6px; color: var(--sub) }
+.plan-reroll { border-color: #6fbf8a; color: #a5dfb9 } .plan-8 { border-color: #b57ad0; color: #dcb4ee } .plan-9 { border-color: #c79a35; color: #f0cf83 }
+.gold-cost::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #f2c94c }
+.row-late { --t: #8fa3d9 }
+.row-late .tier-mark { font: 700 .95rem/1.3 inherit; font-family: inherit }
+.late { margin-top: 28px } .late .sub { margin: 0 0 10px }
+.unlock { margin: 6px 0 0; font-size: .85rem; color: #f0cf83 }
+.unlock b { margin-right: 4px }
 .place-emblems { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px }
 @media (max-width: 760px) {
   .tiers { gap: 8px }
@@ -454,3 +464,99 @@ html.locked { overflow: hidden }
 .change-head > b { flex: none; font-size: .85rem }
 .change ul, .fixes { margin: 8px 0 0; padding-left: 18px; font-size: .9rem }
 .patch-src { margin-top: 28px }
+
+/* 도구 */
+.lock { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 4px; background: #080c1ad9; color: #f0cf83 }
+.pick-scroll.tall { max-height: 420px }
+.tabs input { flex: 1; min-width: 160px; padding: 7px 12px }
+.emblems { margin-top: 12px }
+.emblems summary { color: var(--sub); font-size: .9rem; margin-bottom: 8px }
+.smeech-head { display: flex; gap: 14px; align-items: center; margin-bottom: 16px }
+.smeech-head h1 { margin: 0 }
+.smeech-head p { margin: 4px 0 0 }
+.sm-now { padding: 16px 18px; display: grid; gap: 12px }
+.sm-now p { margin: 0 }
+.sm-bar { height: 8px; border-radius: 4px; background: var(--up); overflow: hidden }
+.sm-bar span { display: block; height: 100%; background: var(--key); transition: width .2s }
+.sm-faces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.sm-face { position: relative; display: block; width: 50px }
+.sm-face .icon { display: block; width: 50px; height: 50px }
+.sm-face .row-name { font-size: 11px; letter-spacing: -.07em }
+.sm-face.add::before, .sm-face.drop::before { content: '+'; position: absolute; top: -5px; left: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--key); color: var(--key-ink); font-size: .8rem; font-weight: 800; line-height: 18px; text-align: center; z-index: 3 }
+.sm-face.drop::before { content: '−'; background: var(--no) }
+.sm-face.drop .icon { opacity: .45 }
+.sm-off { padding: 0; border: 0; background: none; border-radius: 9px }
+.sm-off:hover .icon { opacity: .6 }
+.sm-traits { display: flex; flex-wrap: wrap; gap: 5px }
+.sm-trait { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 7px; background: var(--up); font-size: .85rem }
+.sm-trait b { color: var(--key) }
+.sm-trait.off { color: var(--sub) }
+.sm-trait.off b { color: inherit }
+.sm-title { margin-top: 18px; flex-wrap: wrap; gap: 4px 12px }
+.sm-check { font-size: .9rem; color: var(--sub) }
+.sm-check input { accent-color: var(--key) }
+.sm-foot { display: flex; justify-content: space-between; align-items: center }
+.sm-foot button { padding: 6px 14px; font-size: .9rem }
+.build-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center }
+.build-bar select { max-width: 220px }
+.build-bar .sub { margin: 0 }
+.build-acts { display: flex; gap: 6px; margin-left: auto }
+.build-acts button { padding: 7px 12px; font-size: .9rem }
+button:disabled { opacity: .4; cursor: default }
+.build .place-traits { max-height: 440px; overflow-y: auto }
+.place-traits .off { color: var(--sub) }
+.place-traits .off b { color: inherit }
+.place-traits .off .trait-hex { --r: #55618a }
+.place-traits small { color: var(--sub); font-weight: 400 }
+button.cell { padding: 0; border: 0; background: none; border-radius: 0 }
+button.cell:hover .cell-hex { filter: brightness(1.2) }
+button.cell.can .cell-hex { background: #2c3a68 }
+button.cell.sel .cell-hex { background: var(--key) }
+button.cell.sel .cell-hex img { inset: 7%; width: 86%; height: 86% }
+button.cell:focus-visible { outline-offset: -4px }
+.build-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-height: 58px; padding: 9px 16px; position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 6px 20px #0008 }
+.build-now button { padding: 6px 12px; font-size: .9rem }
+.build-now .filter button { color: #f2c94c }
+.build-now .filter button[aria-pressed=true] { color: var(--key-ink) }
+.build-now .build-item { position: relative; padding: 2px; line-height: 0 }
+.build-item span { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--no); color: #fff; font-size: 9px; line-height: 16px; text-align: center }
+.build-pick { margin-top: 10px; padding: 14px 16px }
+.odds td { background: color-mix(in srgb, var(--dot, transparent) var(--v, 0%), transparent) }
+.odds td.top { font-weight: 800 }
+.odds th small { color: var(--sub); font-weight: 400 }
+.odds-cost { color: var(--dot); font-size: 1rem; font-weight: 700 }
+.odds-calc { margin-top: 20px; padding: 18px 20px }
+.odds-calc h2 { margin-top: 0 }
+.odds-in { display: flex; flex-wrap: wrap; gap: 10px 18px }
+.odds-in label { display: inline-flex; align-items: center; gap: 8px; color: var(--sub); font-size: .9rem }
+.odds-in input { width: 80px; padding: 6px 10px }
+.odds-in input, .odds-in select { color: var(--text) }
+.odds-out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 18px 0 8px }
+.odds-out b { display: block; font-size: 1.7rem; line-height: 1.3 }
+.odds-bar { display: block; height: 6px; border-radius: 3px; background: var(--up); overflow: hidden }
+.odds-bar span { display: block; height: 100%; background: var(--key) }
+@media (max-width: 640px) {
+  .pick-scroll.tall { max-height: 300px }
+  .build-acts { margin-left: 0; width: 100% }
+  .build-acts button { flex: 1 }
+  .build .place-traits { max-height: none }
+  .sm-face, .sm-face .icon { width: 44px }
+  .sm-face .icon { height: 44px }
+  .build-now { padding: 8px 10px }
+  .odds-calc { padding: 14px }
+}
+@media (max-width: 760px) {
+  .row-info { flex-wrap: wrap; gap: 4px 8px }
+  .row-info .deck-title { flex: 1 1 100% }
+  .row-info .sub { margin: 0 }
+}
+@media (max-width: 385px) {
+  .top nav { min-width: 0; overflow-x: auto; scrollbar-width: none }
+  .top nav a { flex: none }
+}
+@media (min-width: 1080px) {
+  .build-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start }
+  .build-wrap .place { grid-template-columns: 150px minmax(0, 1fr); gap: 12px }
+  .build-wrap .place-traits li { gap: 6px; font-size: .85rem; letter-spacing: -.03em; white-space: nowrap }
+  .build-wrap .pick-scroll.tall { max-height: 470px }
+}

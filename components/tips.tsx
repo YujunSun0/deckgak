@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 type Img = { name: string; icon?: string };
 export type Tip = {
   icon?: string; cost?: number; text?: string; sub?: string; stat?: string | null; items?: Img[]; steps?: [number, string][];
-  skills?: { traits: Img[]; skill: string; text: string; mana: string | null }[];
+  skills?: { traits: Img[]; skill: string; text: string; mana: string | null; unlock: string | null }[];
   decks?: { id: string; name: string; tier: string | null }[];
 };
 let cache: Promise<Record<string, Tip>> | null = null;
@@ -96,6 +96,7 @@ export function Tips() {
           <div className="tip-tags">{s.traits.map((t) => <span key={t.name}>{t.icon && <img src={t.icon} alt="" width={16} height={16} />}{t.name}</span>)}</div>
           <p><b>{s.skill}</b>{s.mana && <small>마나 {s.mana}</small>}</p>
           <p className="tip-text">{s.text}</p>
+          {s.unlock && <p className="unlock"><b>해금</b> {s.unlock}</p>}
         </div>
       ))}
       {tip.text && <p className="tip-text">{tip.text}</p>}

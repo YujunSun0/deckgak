@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   icons: 'data:,',
 };
 
-const MENU: [string, string][] = [['/decks', '티어표'], ['/best', '3신기'], ['/stats', '통계'], ['/ranking', '랭킹'], ['/info', '도감'], ['/patch', '패치노트']];
+const MENU: [string, string][] = [['/decks', '티어표'], ['/best', '3신기'], ['/stats', '통계'], ['/ranking', '랭킹'], ['/tools', '도구'], ['/info', '도감'], ['/patch', '패치노트']];
 export default function Layout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   return (
     <html lang="ko" className={display.variable}>

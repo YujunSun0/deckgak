@@ -2,7 +2,7 @@ import { Filter, one, type Query } from '@/components/filter';
 import { DeckRows } from '@/components/deck-row';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, isReroll, statPatch } from '@/lib/decks';
+import { allDecks, byNewest, byTier, planOf, statPatch } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '덱 티어표' };
@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const list = (await allDecks())
     .filter((d) => !cards || d.sources.length > 0)
     .filter((d) => !days || Date.now() - d.newest <= days * 86_400_000)
-    .filter((d) => (style === 'reroll' ? isReroll(d) : style === 'level' ? !isReroll(d) : true))
+    .filter((d) => !['reroll', '8', '9'].includes(style) || planOf(d)?.kind === style)
     .sort(cards ? byNewest : byTier);
   return (
     <>
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <p className="sub">패치 {await statPatch()} 실제 게임에서 많이 쓰는 덱 · 티어는 평균 등수 기준 · 픽률은 그 덱을 쓴 비율</p>
       <div className="filters">
         <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['tile', '간단히'], ['list', '최신 조건순']]} />
-        <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['level', '리롤 외']]} />
+        <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['8', '8레벨'], ['9', '9레벨 이상']]} />
         {cards && <Filter path="/decks" q={q} name="period" label="기간" options={[['', '전체'], ['1', '24시간'], ['3', '3일'], ['7', '7일']]} />}
       </div>
       {!list.length ? <p className="notice">조건에 맞는 덱이 없어요. 필터를 바꿔보세요.</p> : cards ? <div className="grid">{list.map((d) => <DeckCard key={d.id} deck={d} />)}</div> : one(q.view) === 'tile' ? <TierTable decks={list} /> : <DeckRows decks={list} />}

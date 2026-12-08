@@ -40,9 +40,9 @@ for (const { id, name, label } of ours) {
   const c = champs.get(id);
   if (!c) { console.warn('없음:', name); continue; }
   // 아칼리처럼 이름이 같은 챔피언은 따로 넣고, 그냥 "아칼리"에는 둘 다 넣는다.
-  for (const key of new Set([name, label])) (out.champions[key] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null, range: c.attackRange, role: c.role });
+  for (const key of new Set([name, label])) (out.champions[key] ??= []).push({ traits: c.traits.map((k) => traitName.get(k)), skill: c.skill.name, text: clean(c.skill.desc), mana: c.skill.skillMana ? `${c.skill.startingMana ?? 0}/${c.skill.skillMana}` : null, range: c.attackRange, role: c.role, unlock: c.unlock ? clean(c.unlock.desc.replace(/%i:\w+%/g, '')).replace(/ \+ 요구 사항: (\d+)레벨/, ' ($1레벨부터)') : null });
 }
-for (const t of traits) out.traits[t.name] = { text: clean(t.desc), steps: t.styles.map((s) => [s.min, clean(t.stats[s.min]).replace(/^\(\d+[^)]*\)\s*/, '')]) };
+for (const t of traits) out.traits[t.name] = { text: clean(t.desc), steps: t.styles.map((s) => [s.min, clean(t.stats[s.min]).replace(/^\(\d+[^)]*\)\s*/, '')]) , styles: t.styles.map((s) => [s.min, s.style]), unique: t.styles.length === 1 && t.styles[0].min <= 1 };
 const known = new Set(info.items.map((i) => i.name));
 for (const i of get('itemRefs', 'items')) if (known.has(i.name) && !out.items[i.name]) out.items[i.name] = { text: clean(i.desc), stat: clean(i.fromDesc).replace(/\n/g, ' · ') };
 if (unknown.size) console.warn('뜻을 모르는 기호:', [...unknown].join(', '));

@@ -4,6 +4,8 @@ import { Filter, one, type Query } from '@/components/filter';
 import { Icon, Tier, Units } from '@/components/ui';
 import { db } from '@/lib/db';
 import { allDecks, BAND, byTier, num, pct, statPatch, when } from '@/lib/decks';
+import recipes from '@/data/recipes.json';
+import { rankOf } from '@/lib/details';
 import { costOf, type Kind } from '@/lib/info';
 import { recentWins } from '@/lib/wins';
 
@@ -11,6 +13,11 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: '통계' };
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', deck: '덱', wins: '최근 1등 덱' };
 type Row = { name: string; games: number; avg_place: number | null; top4: number | null; win: number | null; extra: { top: { name: string }[] } | null };
+const ITEM_KINDS: [string, string][] = [['', '일반'], ['emblem', '상징'], ['radiant', '찬란한'], ['etc', '유물·기타'], ['part', '재료'], ['all', '전체']];
+const PARTS = new Set((Object.values(recipes) as string[][]).flat());
+const itemKindOf = (n: string) => (/상징$/.test(n) ? 'emblem' : /^(찬란한|프리즘) /.test(n) ? 'radiant' : n in recipes ? '' : PARTS.has(n) ? 'part' : 'etc');
+const RANKS: [string, string][] = [['', '고유 빼고 전체'], ['chromatic', '프리즘'], ['gold', '골드'], ['silver', '실버'], ['bronze', '브론즈'], ['unique', '고유']];
+const traitRank = (label: string) => { const m = label.match(/^(.*) (\d+)$/); return m ? rankOf(m[1], Number(m[2])) : ''; };
 type Sort = 'avg' | 'pick' | 'top4' | 'win' | 'games';
 const HEADS: [Sort, string][] = [['avg', '평균 등수'], ['pick', '픽률'], ['top4', 'TOP4 비율'], ['win', '1등 비율'], ['games', '표본']];
 // 평균 등수 색: 4.5등이 딱 중간이다.
@@ -30,8 +37,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const patches = (await sql`select distinct patch from stats order by patch desc`).map((r) => r.patch as string);
   const patch = patches.includes(one(q.patch)) ? one(q.patch) : await statPatch();
   const band = one(q.band) === 'd' ? 'DIAMOND+' : 'MASTER+';
+  const itemKind = ITEM_KINDS.find(([k]) => k === one(q.item))?.[0] ?? '', rank = RANKS.find(([k]) => k === one(q.rank))?.[0] ?? '';
+  // 늦게 나오는 7코는 이긴 판에만 잡혀서 성적이 부풀려지므로 따로 본다.
+  const keep = (r: Row) => kind === 'unit' ? (cost ? costOf(r.name) === cost : costOf(r.name) < 7)
+    : kind === 'item' ? itemKind === 'all' || itemKindOf(r.name) === itemKind
+      : rank ? traitRank(r.name) === rank : traitRank(r.name) !== 'unique';
   const [total] = await sql`select * from stats where patch = ${patch} and band = ${band} and kind = 'total'`;
-  const rows = general ? ((await sql`select * from stats where patch = ${patch} and band = ${band} and kind = ${kind} and games >= 10 order by (games < 100), avg_place`) as unknown as Row[]).filter((r) => kind !== 'unit' || !cost || costOf(r.name) === cost) : [];
+  const rows = general ? ((await sql`select * from stats where patch = ${patch} and band = ${band} and kind = ${kind} and games >= 10 order by (games < 100), avg_place`) as unknown as Row[]).filter(keep) : [];
   const of = (r: Pick<Row, 'games' | 'avg_place' | 'top4' | 'win'> & { pick?: number }) => ({ avg: -(r.avg_place ?? 9), pick: r.pick ?? r.games, top4: r.top4 ?? 0, win: r.win ?? 0, games: r.games })[sort];
   if (sort !== 'avg') rows.sort((a, b) => Number(a.games < 100) - Number(b.games < 100) || of(b) - of(a));
   const decks = general || kind === 'deck' ? await allDecks() : [];
@@ -40,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const related = (name: string) => kind === 'item' ? tiered.filter((d) => d.items.some((x) => x.items.includes(name))).slice(0, 2)
     : [...new Set([...tiered.filter((d) => d.carry === name), ...tiered.filter((d) => d.final?.core.includes(name))])].slice(0, 2);
   const maxPick = total ? Math.max(0, ...rows.map((r) => r.games)) / total.games : 1;
-  const deckRows = kind === 'deck' ? decks.filter((d) => d.stat?.games).sort((a, b) => Number(!a.stat!.tier) - Number(!b.stat!.tier) || (sort === 'avg' ? byTier(a, b) : of(b.stat!) - of(a.stat!))) : [];
+  const deckRows = kind === 'deck' ? decks.filter((d) => d.stat?.games && !d.late).sort((a, b) => Number(!a.stat!.tier) - Number(!b.stat!.tier) || (sort === 'avg' ? byTier(a, b) : of(b.stat!) - of(a.stat!))) : [];
   const heads = HEADS.map(([k, v]) => {
     const p = new URLSearchParams(Object.entries(q).map(([n, x]) => [n, one(x)]));
     if (k === 'avg') p.delete('sort'); else p.set('sort', k);
@@ -51,11 +63,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <h1>통계</h1>
       <div className="filters">
         <Filter path="/stats" q={q} name="kind" label="종류" options={Object.entries(KINDS).map(([k, v]) => [k === 'unit' ? '' : k, v])} />
-        {kind === 'unit' && <Filter path="/stats" q={q} name="cost" label="코스트" options={[['', '전체'], ...[1, 2, 3, 4, 5, 7].map((c): [string, string] => [String(c), `${c}코`])]} />}
+        {kind === 'unit' && <Filter path="/stats" q={q} name="cost" label="코스트" options={[['', '1~5코'], ...[1, 2, 3, 4, 5, 7].map((c): [string, string] => [String(c), `${c}코`])]} />}
+        {kind === 'item' && <Filter path="/stats" q={q} name="item" label="아이템 종류" options={ITEM_KINDS} />}
+        {kind === 'trait' && <Filter path="/stats" q={q} name="rank" label="시너지 단계" options={RANKS} />}
         {general && <Filter path="/stats" q={q} name="band" label="구간" options={[['', '마스터 이상'], ['d', '다이아 이상']]} />}
         {general && patches.length > 1 && <Filter path="/stats" q={q} name="patch" label="패치" options={patches.map((p) => [p === latest ? '' : p, p])} />}
       </div>
-      {general && total && <p className="sub">패치 {patch} · {BAND[band]} 유저가 참여한 {Number(total.extra.games).toLocaleString()}게임 · {when(total.calculated_at)} 집계 · 100판 미만은 흐리게 표시{kind === 'trait' ? ' · 숫자는 시너지에 속한 기물 수' : ''}</p>}
+      {general && total && <p className="sub">패치 {patch} · {BAND[band]} 유저가 참여한 {Number(total.extra.games).toLocaleString()}게임 · {when(total.calculated_at)} 집계 · 100판 미만은 흐리게 표시{kind === 'trait' ? ' · 숫자는 시너지에 속한 기물 수' : kind === 'unit' && cost === 7 ? ' · 7코는 늦게 나와서 성적이 높게 보여요' : ''}</p>}
       {general && (rows.length && total ? (
         <div className="scroll">
           <table>
@@ -74,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
             ))}</tbody>
           </table>
         </div>
-      ) : <p className="notice">아직 모은 전적이 없어요.</p>)}
+      ) : <p className="notice">이 조건에 맞는 전적이 아직 없어요.</p>)}
       {kind === 'deck' && (
         <div className="scroll">
           <table>

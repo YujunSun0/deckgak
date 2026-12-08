@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
   const text = one((await searchParams).q).slice(0, 200);
   const decks = await allDecks(), next = nextPatch();
-  const tiers = decks.filter((d) => d.stat?.tier).sort(byTier);
+  const tiers = decks.filter((d) => d.stat?.tier || d.late).sort(byTier);
   const fresh = decks.filter((d) => d.status === 'approved' && d.sources.length > 0 && Date.now() - d.newest <= 86_400_000).sort(byNewest);
   return (
     <>

@@ -1,4 +1,6 @@
 import 'server-only';
+import recipeData from '@/data/recipes.json';
+import { costOf } from './info';
 import { cache } from 'react';
 import { currentPatch, patchList } from '@/src/patch.mjs';
 import { db } from './db';
@@ -25,12 +27,14 @@ export type Deck = {
 };
 
 const DAY = 86_400_000;
+const recipes = recipeData as unknown as Record<string, string[]>;
 export const patchNow = (): string => currentPatch() ?? '';
 // 통계가 계산된 가장 최근 패치. 새 패치 직후에는 지금 패치와 다를 수 있다.
 export const statPatch = cache(async (): Promise<string> => {
   const have = new Set((await db()`select distinct patch from stats`).map((r) => r.patch as string));
   return patchList().findLast((p) => have.has(p)) ?? patchNow();
 });
+export const LATE = '끝까지 살아남아야 완성되는 덱이라 등수가 실제보다 높게 나와요. 그래서 티어를 매기지 않아요.';
 export const isReroll = (d: { name: string; play_style: string | null }) => /리롤/.test(`${d.name} ${d.play_style ?? ''}`);
 
 // 영상에서 나온 승인된 덱. 만료된 덱도 함께 읽는다. 상황별 추천은 이 목록을 쓴다.
@@ -64,7 +68,7 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
       const mine = videos.filter((d) => d.meta === m.id);
       return finish({
         id: `m${m.id}`, name: m.name, carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
-        sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: m as unknown as Stat, buzz: 0, newest: 0, badges: [],
+        sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: { ...m, tier: m.late ? null : m.tier } as unknown as Stat, buzz: 0, newest: 0, badges: [],
         meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late, emblems: m.emblems,
       });
     }),
@@ -88,12 +92,34 @@ function finish(d: Deck): Deck {
     const good = new Set(d.sources.flatMap((s) => s.detail.augments.filter((a) => a.recommend).map((a) => a.name)));
     if (d.sources.some((s) => s.detail.augments.some((a) => !a.recommend && good.has(a.name)))) d.badges.push('의견 갈림');
   }
-  if (!d.stat?.tier) d.badges.push('표본 부족');
+  // 후반 완성 덱은 완성한 판만 잡혀 등수가 높게 나오므로 티어를 매기지 않고 따로 보여준다.
+  if (!d.stat?.tier && !d.late) d.badges.push('표본 부족');
   return d;
 }
 
 // 가장 많이 끝난 레벨의 배치
 export const mainLevel = (d: Deck) => d.final?.levels.reduce((a, b) => (b.games > a.games ? b : a), d.final.levels[0]);
+
+// 어떻게 굴리는 덱인지. 리롤은 캐리 코스트, 나머지는 캐리를 뽑는 레벨로 정한다.
+export function planOf(d: Deck): { kind: 'reroll' | '8' | '9'; text: string } | null {
+  const cost = d.carry ? costOf(d.carry) : 0;
+  if (!cost) return isReroll(d) ? { kind: 'reroll', text: '리롤' } : null;
+  if (isReroll(d)) return { kind: 'reroll', text: cost <= 3 ? `${cost + 4}레벨 리롤` : '리롤' };
+  if (d.late) return { kind: '9', text: '10레벨 운영' };
+  // 5코 이상을 셋 넘게 쓰면 4코 캐리라도 9레벨까지 가야 한다.
+  return cost >= 5 || (mainLevel(d)?.units ?? []).filter((u) => costOf(u) >= 5).length >= 3 ? { kind: '9', text: '9레벨 운영' } : { kind: '8', text: '8레벨 운영' };
+}
+// 대표 배치를 다 맞추는 데 드는 기물 값
+export function goldOf(d: Deck) {
+  const units = mainLevel(d)?.units;
+  return units ? units.reduce((a, u) => a + costOf(u) * 3 ** ((d.final?.kit?.[u]?.star ?? 2) - 1), 0) : null;
+}
+// 공동 선택(초밥)에서 먼저 집을 재료. 핵심 기물 템에 많이 들어가는 순서이고, 같으면 캐리 템이 먼저다.
+export function carousel(d: Deck) {
+  const n = new Map<string, number>();
+  for (const x of [...d.items].sort((a, b) => Number(b.champion === d.carry) - Number(a.champion === d.carry))) for (const i of x.items) for (const p of recipes[i] ?? []) n.set(p, (n.get(p) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count }));
+}
 
 const T = ['S', 'A', 'B', 'C'];
 const tierNo = (d: Deck) => T.indexOf(d.stat?.tier ?? '') + 1 || 9;

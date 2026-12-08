@@ -12,15 +12,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const q = await searchParams, cost = Number(one(q.cost)), patch = await statPatch();
   const rows = await db()`select name, extra from stats where patch = ${patch} and band = 'DIAMOND+' and kind = 'unit'`;
   const sets = new Map(rows.map((r) => [r.name as string, (r.extra?.sets ?? []) as Set3[]]));
+  const tops = new Map(rows.map((r) => [r.name as string, ((r.extra?.top ?? []) as { name: string; games: number }[]).filter((t) => t.games >= MIN)]));
   const games = (n: string) => sets.get(n)?.[0]?.games ?? 0;
+  const champs = info.champions.filter((x) => !cost || x.cost === cost);
+  // 3신기가 적게 쓰인 챔피언은 하나씩 많이 드는 아이템을 대신 보여준다.
+  const few = champs.filter((x) => games(x.name) < MIN && tops.get(x.name)?.length).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   return (
     <>
       <h1>챔피언 3신기</h1>
-      <p className="sub">패치 {patch} · 다이아 이상 전적에서 가장 많이 쓴 아이템 3개 묶음 · {MIN}판 미만은 흐리게 표시</p>
+      <p className="sub">패치 {patch} · 다이아 이상 전적에서 가장 많이 쓴 아이템 3개 묶음 · {MIN}판 이상</p>
       <div className="filters"><Filter path="/best" q={q} name="cost" label="코스트" options={[['', '전체'], ...COSTS.map((c): [string, string] => [String(c), `${c}코`])]} /></div>
       {!rows.length && <p className="notice">아직 모은 전적이 없어요.</p>}
       {COSTS.filter((c) => !cost || c === cost).map((c) => {
-        const list = info.champions.filter((x) => x.cost === c && games(x.name)).sort((a, b) => games(b.name) - games(a.name));
+        const list = info.champions.filter((x) => x.cost === c && games(x.name) >= MIN).sort((a, b) => games(b.name) - games(a.name));
         return list.length ? (
           <section key={c} className="tight">
             <h2>{c}코스트</h2>
@@ -37,6 +41,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           </section>
         ) : null;
       })}
+      {few.length > 0 && (
+        <details className="fold">
+          <summary><h2>3신기를 잘 안 맞추는 챔피언 {few.length}명</h2></summary>
+          <p className="sub">아이템 3개를 다 드는 경우가 드물어서, 하나씩 많이 드는 아이템을 보여줘요.</p>
+          <div className="best">{few.map((x) => (
+            <div key={x.name} className="card best-row">
+              <Icon kind="unit" name={x.name} size={44} />
+              <div><strong>{x.name}</strong><p className="sub">자주 드는 아이템</p></div>
+              <div className="icons">{tops.get(x.name)!.map((t) => <Icon key={t.name} kind="item" name={t.name} size={32} />)}</div>
+            </div>
+          ))}</div>
+        </details>
+      )}
     </>
   );
 }

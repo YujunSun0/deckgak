@@ -1,7 +1,7 @@
 import 'server-only';
 import type { HexLevel } from '@/components/hex-board';
 import { place } from '@/src/place.mjs';
-import { mainLevel, type Deck } from './decks';
+import { carousel, mainLevel, type Deck } from './decks';
 import { details, synergies } from './details';
 import { costOf, iconOf, kindOf } from './info';
 
@@ -15,12 +15,13 @@ export function boardsOf(d: Deck): HexLevel[] {
   }));
 }
 
+export const carouselOf = (d: Deck) => carousel(d).map((x) => ({ ...x, icon: iconOf('item', x.name) }));
 // 티어표에서 펼쳤을 때 보여줄 내용
 export function panelOf(d: Deck) {
   const go = d.sources.flatMap((s) => s.detail.go_routes), stop = d.sources.flatMap((s) => s.detail.stop_conditions);
   const named = (n: string) => { const kind = kindOf(n); return { name: n, kind, icon: kind ? iconOf(kind, n) : undefined }; };
   return {
-    levels: boardsOf(d), start: mainLevel(d)?.level ?? 0, video: d.sources.length > 0, late: d.late,
+    levels: boardsOf(d), start: mainLevel(d)?.level ?? 0, video: d.sources.length > 0, carousel: carouselOf(d),
     stat: d.stat?.games ? { top4: d.stat.top4, win: d.stat.win, games: d.stat.games } : null,
     go: go.slice(0, 3).map((r) => ({ text: r.summary, names: [...new Set(r.all_of.flatMap((c) => c.names))].slice(0, 4).map(named) })),
     stop: stop.slice(0, 2).map((x) => x.text), more: Math.max(0, go.length - 3) + Math.max(0, stop.length - 2),

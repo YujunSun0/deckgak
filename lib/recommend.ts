@@ -16,9 +16,9 @@ const icon = (name: string) => ({ name, icon: iconOf('item', name) ?? '' });
 export function finderData(all: Deck[]) {
   const decks: FinderDeck[] = all.map((d) => ({ ...d, sources: d.sources.filter((s) => Date.now() - +s.published_at <= 7 * 86_400_000) }))
     .filter((d) => d.meta || (d.status === 'approved' && d.sources.length > 0)).sort(byTier).map((d) => ({
-    id: d.id, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier ? d.stat.avg_place : null, 
+    id: d.id, name: d.name, tier: d.stat?.tier ?? null, avg: d.stat?.tier || d.late ? d.stat!.avg_place : null,
     carry: d.carry, items: d.items, emblems: d.emblems, late: d.late, adjusted: d.stat?.adjusted ?? 9,
-    stat: d.meta && d.stat?.tier ? { top4: d.stat.top4, games: d.stat.games, band: BAND[d.stat.band] ?? '' } : null,
+    stat: d.meta && d.stat && (d.stat.tier || d.late) ? { top4: d.stat.top4, games: d.stat.games, band: BAND[d.stat.band] ?? '' } : null,
     final: { core: d.final?.core ?? [], flex: d.final?.flex ?? [], cluster: d.final?.cluster ?? 0, levels: (d.final?.levels ?? []).map((l) => ({ games: l.games, units: l.units })) },
     units: d.final?.levels.find((l) => l.level === 8)?.units ?? d.final?.levels[0]?.units ?? [],
     sources: d.sources.map((s) => ({

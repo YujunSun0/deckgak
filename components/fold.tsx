@@ -5,6 +5,7 @@ import type { PanelData } from '@/lib/panel';
 import { ALIASES } from '@/src/aliases';
 import { search } from '@/src/parse';
 import { HexBoard } from './hex-board';
+import { Carousel } from './carousel';
 import { inner } from './press';
 
 const cache = new Map<string, Promise<PanelData>>();
@@ -48,9 +49,9 @@ export function Fold({ id, name, className, children }: { id: string; name: stri
 function Panel({ id, data: d, shut }: { id: string; data: PanelData; shut: () => void }) {
   return (
     <div className="fold-in">
-      {d.late && <p className="sub">후반까지 살아남아야 완성되는 덱이라 등수가 실제보다 높게 나와요.</p>}
       {d.stat && <p className="fold-stat">4등 이내 <b>{pct(d.stat.top4)}</b> 1등 <b>{pct(d.stat.win)}</b> 표본 <b>{d.stat.games.toLocaleString()}판</b></p>}
       {d.levels.length > 0 && <HexBoard levels={d.levels} start={d.start} />}
+      {d.carousel.length > 0 && <Carousel list={d.carousel} />}
       {d.levels.length > 0 && <p className="sub">자리는 사거리와 역할에 맞춘 기본 위치예요.</p>}
       {d.video ? (
         <div className="two">
@@ -67,21 +68,23 @@ function Panel({ id, data: d, shut }: { id: string; data: PanelData; shut: () =>
 }
 
 // 덱 이름, 챔피언, 시너지로 티어표를 거른다. 초성과 줄임말도 된다.
-export function DeckSearch({ rows, rest }: { rows: { id: string; words: string[]; node: React.ReactNode }[]; rest: { id: string; words: string[]; node: React.ReactNode }[] }) {
+type Row = { id: string; words: string[]; node: React.ReactNode };
+export function DeckSearch({ rows, late, lateText, rest }: { rows: Row[]; late: Row[]; lateText: string; rest: Row[] }) {
   const [q, setQ] = useState('');
   const text = q.trim();
   const full = text ? [...new Set(search(text, Object.keys(ALIASES)).map((a) => ALIASES[a]))] : [];
   const hit = (x: { words: string[] }) => !text || search(text, x.words).length > 0 || x.words.some((w) => full.includes(w));
-  const main = rows.filter(hit), low = rest.filter(hit);
+  const main = rows.filter(hit), end = late.filter(hit), low = rest.filter(hit), total = main.length + end.length + low.length;
   return (
     <>
       <div className="deck-search">
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="덱, 챔피언, 시너지 찾기 (ㅈㄹ, 베인, 재즈)" aria-label="덱 찾기" autoComplete="off" />
-        <span className="sub" role="status">{text && `${main.length + low.length}개`}</span>
+        <span className="sub" role="status">{text && `${total}개`}</span>
       </div>
       <div className="tiers">
         {main.map((x) => <div key={x.id}>{x.node}</div>)}
-        {text && !main.length && !low.length && <p className="notice">“{text}”에 맞는 덱이 없어요. <button type="button" className="link" onClick={() => setQ('')}>지우기</button></p>}
+        {text && !total && <p className="notice">“{text}”에 맞는 덱이 없어요. <button type="button" className="link" onClick={() => setQ('')}>지우기</button></p>}
+        {end.length > 0 && <section className="late"><h2>후반 완성 덱</h2><p className="sub">{lateText}</p><div className="tiers">{end.map((x) => <div key={x.id}>{x.node}</div>)}</div></section>}
         {low.length > 0 && <details className="tier-more" open={!!text || undefined}><summary>전적이 부족해 티어가 없는 덱 {low.length}개</summary><div className="tiers pad">{low.map((x) => <div key={x.id}>{x.node}</div>)}</div></details>}
       </div>
     </>

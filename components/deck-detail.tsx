@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { HexBoard } from '@/components/hex-board';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
-import { boardsOf } from '@/lib/panel';
-import { ago, BAND, mainLevel, num, pct, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
+import { Carousel } from '@/components/carousel';
+import { boardsOf, carouselOf } from '@/lib/panel';
+import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
 
 // 여러 영상의 항목을 한데 모은다. 어느 영상에서 나왔는지는 맨 아래 출처에만 적는다.
 type Lists = Pick<Detail, 'go_routes' | 'stop_conditions' | 'core_items' | 'boards' | 'augments' | 'item_moves' | 'steps'>;
@@ -27,12 +29,12 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
   ));
   return (
     <>
-      <div className="deck-title page"><Tier tier={s?.tier} /><h1>{d.name}</h1><Badges list={d.badges} /></div>
-      <p className="sub">{[d.carry && `캐리 ${d.carry}`, d.play_style, d.buzz ? `최근 공략 ${d.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
+      <div className="deck-title page">{!d.late && <Tier tier={s?.tier} />}<h1>{d.name}</h1><Badges list={d.badges} /></div>
+      <p className="sub">{[d.carry && `캐리 ${d.carry}`, planOf(d)?.text ?? d.play_style, goldOf(d) !== null && `완성 ${goldOf(d)}골드`, d.buzz ? `최근 공략 ${d.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
       {d.status === 'expired' && <p className="notice">최근 7일 동안 새 공략이 없어요. 조건이 지금과 다를 수 있어요.</p>}
-      {d.late && <p className="notice">후반까지 살아남아야 완성되는 덱이라 등수가 실제보다 높게 나와요. 완성하지 못하고 진 판은 여기에 안 잡혀요.</p>}
+      {d.late && <p className="notice">{LATE}</p>}
       {s && s.games > 0 && (
-        <div className={s.tier ? '' : 'dim'}>
+        <div className={s.tier || d.late ? '' : 'dim'}>
           <dl className="numbers">
             <div><dt>평균 등수</dt><dd>{num(s.avg_place)}</dd></div>
             <div><dt>4등 이내</dt><dd>{pct(s.top4)}</dd></div>
@@ -40,7 +42,7 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
             {s.pick !== undefined && <div><dt>픽률</dt><dd>{pct(s.pick)}</dd></div>}
             <div><dt>표본</dt><dd>{s.games.toLocaleString()}판</dd></div>
           </dl>
-          <p className="sub">패치 {await statPatch()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
+          <p className="sub">패치 {await statPatch()} · {BAND[s.band]} · {when(s.calculated_at)} 집계{s.tier || d.late ? '' : ' · 100판 미만이라 참고만 하세요'}</p>
         </div>
       )}
 
@@ -52,6 +54,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
             <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. 자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요. 상대에 맞게 옮겨 주세요.</p>
           </>
         ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
+        {d.items.length > 0 && <Carousel list={carouselOf(d)} />}
+        {d.final && <p><Link className="button" href={`/tools/builder?deck=${d.id}`}>배치툴에서 바꿔보기</Link></p>}
         {d.emblems.length > 0 && <p className="place-emblems">자주 쓰는 상징 {d.emblems.map((e) => <span key={e.name}><Named name={e.name} /><span className="sub">{Math.round(e.share * 100)}%</span></span>)}</p>}
       </section>
 
