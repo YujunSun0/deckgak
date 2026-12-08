@@ -1,3 +1,4 @@
+import { SPREAD, TREND } from '@/components/deck-flow';
 import { DeckSearch, Fold } from '@/components/fold';
 import { Icon, Tier, Units } from '@/components/ui';
 import { goldOf, LATE, mainLevel, pct, planOf, type Deck } from '@/lib/decks';
@@ -15,6 +16,8 @@ export function DeckRow({ deck: d }: { deck: Deck }) {
         <div className="row-tags">
           {plan && <span className={`badge plan-${plan.kind}`}>{plan.text}</span>}
           {gold !== null && <span className="badge gold-cost" title="대표 배치의 기물 값을 모두 더한 값">{gold}골드</span>}
+          {s?.trend?.dir && <span className={`badge flow-${s.trend.dir}`} title="최근 이틀 픽률을 그 전과 비교">{TREND[s.trend.dir]}</span>}
+          {s?.spread && <span className="badge" title={SPREAD[s.spread].long}>{SPREAD[s.spread].text}</span>}
           {d.badges.some((b) => b === '새 덱' || b === '새 조건') && <span className="badge hot">새로 뜸</span>}
         </div>
       </div>

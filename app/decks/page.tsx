@@ -2,18 +2,20 @@ import { Filter, one, type Query } from '@/components/filter';
 import { DeckRows } from '@/components/deck-row';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
-import { allDecks, byNewest, byTier, planOf, statPatch } from '@/lib/decks';
+import { allDecks, byNewest, byTier, planOf, statPatch, type Deck } from '@/lib/decks';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: '덱 티어표' };
+const FLOW: Record<string, (d: Deck) => boolean> = { up: (d) => d.stat?.trend?.dir === 'up', down: (d) => d.stat?.trend?.dir === 'down', steady: (d) => d.stat?.spread === 'steady' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams;
-  const period = one(q.period), style = one(q.style), cards = one(q.view) === 'list';
+  const period = one(q.period), style = one(q.style), flow = one(q.flow), cards = one(q.view) === 'list';
   const days = cards && ['1', '3', '7'].includes(period) ? Number(period) : null;
   const list = (await allDecks())
     .filter((d) => !cards || d.sources.length > 0)
     .filter((d) => !days || Date.now() - d.newest <= days * 86_400_000)
     .filter((d) => !['reroll', '8', '9'].includes(style) || planOf(d)?.kind === style)
+    .filter((d) => !FLOW[flow] || FLOW[flow](d))
     .sort(cards ? byNewest : byTier);
   return (
     <>
@@ -22,6 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <div className="filters">
         <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['tile', '간단히'], ['list', '최신 조건순']]} />
         <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['8', '8레벨'], ['9', '9레벨 이상']]} />
+        <Filter path="/decks" q={q} name="flow" label="흐름" options={[['', '전체'], ['up', '뜨는 덱'], ['down', '식는 덱'], ['steady', '기복 적은 덱']]} />
         {cards && <Filter path="/decks" q={q} name="period" label="기간" options={[['', '전체'], ['1', '24시간'], ['3', '3일'], ['7', '7일']]} />}
       </div>
       {!list.length ? <p className="notice">조건에 맞는 덱이 없어요. 필터를 바꿔보세요.</p> : cards ? <div className="grid">{list.map((d) => <DeckCard key={d.id} deck={d} />)}</div> : one(q.view) === 'tile' ? <TierTable decks={list} /> : <DeckRows decks={list} />}

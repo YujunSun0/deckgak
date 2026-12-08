@@ -1,6 +1,7 @@
 // F-10 티어, F-12 통계. 게임 목록을 받아 계산만 한다.
 import { createMatcher, readBoard } from './boards.mjs';
 import { describe, findMetas, matchMeta } from './meta.mjs';
+import { trend } from './trend.mjs';
 import { readFileSync } from 'node:fs';
 
 const { champions } = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
@@ -89,7 +90,7 @@ export function deckStats(boards, decks, finals) {
 
 // 실제 전적에서 많이 쓰는 덱(metas)과 영상 덱의 성적. 한 판은 한 덱에만 센다.
 export function rankDecks(games, decks) {
-  const boards = games.flatMap((g) => g.boards.map((x) => Object.assign(readBoard(x), { high: g.band === 'MASTER+' })));
+  const boards = games.flatMap((g) => g.boards.map((x) => Object.assign(readBoard(x), { high: g.band === 'MASTER+', at: g.played_at ? +g.played_at : null })));
   const high = boards.filter((b) => b.high);
   const found = findMetas(boards), finals = findFinals(games, decks), names = new Set();
   // 마스터 이상이 100판을 넘으면 그 성적을, 아니면 다이아 이상 성적을 쓴다.
@@ -100,9 +101,12 @@ export function rankDecks(games, decks) {
   const rowOf = (list) => { const t = new Tally(); for (const b of list) t.add(b.place); return t.n ? t.row() : { games: 0, avg_place: null, top4: null, win: null }; };
   const metas = found.map((m) => {
     const { long, ...d } = describe(m), stat = pick(rowOf(m.boards.filter((b) => b.high)), rowOf(m.boards));
+    // 티어와 같은 구간의 배치로 등수 분포와 픽률 흐름을 본다.
+    const top = stat.band === 'MASTER+', mine = top ? m.boards.filter((b) => b.high) : m.boards;
+    const places = [1, 2, 3, 4, 5, 6, 7, 8].map((p) => mine.filter((b) => b.place === p).length);
     const name = names.has(d.name) ? long : d.name;
     names.add(name);
-    return { ...d, name, center: m.center, ...stat, pick: stat.games / (stat.band === 'MASTER+' ? high : boards).length };
+    return { ...d, name, center: m.center, ...stat, pick: stat.games / (top ? high : boards).length, places, trend: trend(mine, top ? high : boards) };
   });
   const linked = new Map(decks.map((d) => [d.id, found.indexOf(matchMeta(d, finals.get(d.id), found, boards))]));
   // 이어진 덱이 없는 영상 덱은 남은 전적으로 따로 센다.

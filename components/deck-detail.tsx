@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HexBoard } from '@/components/hex-board';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
+import { DeckFlow } from '@/components/deck-flow';
 import { Carousel } from '@/components/carousel';
 import { boardsOf, carouselOf } from '@/lib/panel';
 import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
@@ -58,6 +59,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
         {d.final && <p><Link className="button" href={`/tools/builder?deck=${d.id}`}>배치툴에서 바꿔보기</Link></p>}
         {d.emblems.length > 0 && <p className="place-emblems">자주 쓰는 상징 {d.emblems.map((e) => <span key={e.name}><Named name={e.name} /><span className="sub">{Math.round(e.share * 100)}%</span></span>)}</p>}
       </section>
+
+      <DeckFlow deck={d} />
 
       {!d.sources.length ? <p className="notice">가는 조건과 운영 순서는 아직 준비 중이에요.</p> : <div className="two">
         <section className="card go">

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TREND } from '@/components/deck-flow';
 import { LATE, pct, type Deck } from '@/lib/decks';
 import { costOf, iconOf } from '@/lib/info';
 
@@ -13,6 +14,7 @@ function Tile({ deck }: { deck: Deck }) {
       <span className={`hex dot${face ? costOf(face) : 0}`}>{face && <img src={iconOf('unit', face)} alt="" loading="lazy" />}</span>
       <span className="tile-name">{deck.name}</span>
       {(s?.tier || deck.late) && s?.avg_place && <small>{s.avg_place.toFixed(2)}등{s.pick !== undefined && ` · 픽 ${pct(s.pick)}`}</small>}
+      {s?.trend?.dir && <span className={`badge flow-${s.trend.dir}`}>{TREND[s.trend.dir]}</span>}
       {deck.badges.some((b) => b === '새 덱' || b === '새 조건') && <span className="badge hot">새로 뜸</span>}
     </Link>
   );

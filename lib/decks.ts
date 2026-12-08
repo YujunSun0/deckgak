@@ -3,6 +3,7 @@ import recipeData from '@/data/recipes.json';
 import { costOf } from './info';
 import { cache } from 'react';
 import { currentPatch, patchList } from '@/src/patch.mjs';
+import { spread } from '@/src/trend.mjs';
 import { db } from './db';
 
 export type Cond = { type: string; names: string[]; text: string };
@@ -18,7 +19,8 @@ export type Detail = {
 };
 export type Source = { id: string; detail: Detail; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
 export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number; kit?: Record<string, { star: number; items: string[] }> };
-export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number };
+export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number;
+  places?: number[] | null; spread?: 'steady' | 'swing' | null; trend?: { days: { day: string; pick: number; games: number }[]; from: number | null; to: number; dir: 'up' | 'down' | null } | null };
 export type Deck = {
   id: string; name: string; carry: string | null; play_style: string | null; status: string; final: Final | null;
   sources: Source[]; stat: Stat | null; buzz: number; newest: number; badges: string[];
@@ -68,7 +70,7 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
       const mine = videos.filter((d) => d.meta === m.id);
       return finish({
         id: `m${m.id}`, name: m.name, carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
-        sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: { ...m, tier: m.late ? null : m.tier } as unknown as Stat, buzz: 0, newest: 0, badges: [],
+        sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: { ...m, tier: m.late ? null : m.tier, spread: m.late || !m.places ? null : spread(m.places) } as unknown as Stat, buzz: 0, newest: 0, badges: [],
         meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late, emblems: m.emblems,
       });
     }),

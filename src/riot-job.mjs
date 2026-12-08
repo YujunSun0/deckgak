@@ -49,7 +49,7 @@ export async function saveRanking(sql, players, limit = 300) {
       name = a?.gameName ? `${a.gameName}#${a.tagLine}` : name;
       icon = s?.profileIconId ?? icon;
     }
-    rows.push({ rank: i + 1, prev: o?.rank ?? null, puuid: p.puuid, icon, tier: p.tier, division: p.division, name, lp: p.leaguePoints, wins: p.wins, games: p.wins + p.losses });
+    rows.push({ rank: i + 1, prev: o?.rank ?? null, puuid: p.puuid, icon, tier: p.tier, division: p.division, name, lp: p.leaguePoints, wins: p.wins, games: p.wins + p.losses, hot: !!p.hotStreak });
   }
   if (!rows.length) return 0;
   await sql.begin(async (tx) => {
@@ -70,8 +70,8 @@ async function saveMetas(tx, patch, metas) {
   const ids = new Map(), used = new Set();
   for (const [i, id] of pairs) if (!ids.has(i) && !used.has(id)) { ids.set(i, id); used.add(id); }
   await tx`update meta_decks set active = false`;
-  for (const [i, { center, final, items, emblems, ...m }] of metas.entries()) {
-    const row = { ...m, patch, active: true, calculated_at: new Date(), items: tx.json(items), emblems: tx.json(emblems), final_board: final ? tx.json(final) : null,
+  for (const [i, { center, final, items, emblems, places, trend, ...m }] of metas.entries()) {
+    const row = { ...m, patch, active: true, calculated_at: new Date(), items: tx.json(items), emblems: tx.json(emblems), places: tx.json(places), trend: trend ? tx.json(trend) : null, final_board: final ? tx.json(final) : null,
       center: tx.json(Object.fromEntries([...center].filter((x) => x[1] >= 0.02))) };
     if (ids.has(i)) await tx`update meta_decks set ${tx(row)} where id = ${ids.get(i)}`;
     else ids.set(i, (await tx`insert into meta_decks ${tx(row)} returning id`)[0].id);
@@ -81,7 +81,7 @@ async function saveMetas(tx, patch, metas) {
 
 export async function calculate(sql) {
   const patch = pickPatch(new Map((await sql`select patch, count(*)::int n from matches group by 1`).map((r) => [r.patch, r.n])));
-  const games = await sql`select id, band, boards from matches where patch = ${patch}`;
+  const games = await sql`select id, band, played_at, boards from matches where patch = ${patch}`;
   if (!games.length) return { games: 0 };
   const src = await sql`select d.id, d.name, d.carry, s.detail from decks d join deck_sources s on s.deck_id = d.id where d.status <> 'rejected' and s.status <> 'rejected' order by d.id, s.id`;
   const decks = [...Map.groupBy(src, (r) => r.id).values()].map((r) => ({ id: r[0].id, name: r[0].name, carry: r[0].carry, details: r.map((x) => x.detail) }));

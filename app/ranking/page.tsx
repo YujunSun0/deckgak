@@ -9,7 +9,7 @@ export const metadata = { title: '랭킹' };
 const NAME: Record<string, string> = { CHALLENGER: '챌린저', GRANDMASTER: '그랜드마스터', MASTER: '마스터', DIAMOND: '다이아' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams, tier = NAME[one(q.tier)] ? one(q.tier) : '', sql = db();
-  const rows = await sql`select rank, prev, icon, tier, division, name, lp, wins, games, updated_at from rankings where ${tier} in ('', tier) order by rank`;
+  const rows = await sql`select rank, prev, icon, tier, division, name, lp, wins, games, hot, updated_at from rankings where ${tier} in ('', tier) order by rank`;
   return (
     <>
       <h1>한국 서버 랭킹</h1>
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
                 return (
                   <tr key={r.rank}>
                     <td className="c"><span className={`place-no p${r.rank}`}>{r.rank}</span>{move !== 0 && <small className={move > 0 ? 'up' : 'down'} aria-label={`${Math.abs(move)}계단 ${move > 0 ? '오름' : '내림'}`}>{move > 0 ? '▲' : '▼'}{Math.abs(move)}</small>}</td>
-                    <td className="l"><span className="player"><span className="avatar" aria-hidden="true">{r.icon === null ? name[0] : <img src={profileIcon(r.icon)} alt="" loading="lazy" />}</span><span><b>{name}</b>{tag && <span className="sub"> #{tag}</span>}</span></span></td>
+                    <td className="l"><span className="player"><span className="avatar" aria-hidden="true">{r.icon === null ? name[0] : <img src={profileIcon(r.icon)} alt="" loading="lazy" />}</span><span><b>{name}</b>{tag && <span className="sub"> #{tag}</span>}{r.hot && <span className="rank-badges"><span className="badge streak">연승 중</span></span>}</span></span></td>
                     <td className="l"><span className="rank-tier"><img src={rankIcon(r.tier)} alt="" /><span className={`rt-${r.tier}`}>{NAME[r.tier]} {r.division ?? ''}</span></span></td>
                     <td className="c key-col"><b>{r.lp.toLocaleString()}</b> LP</td>
                     <td>{r.games ? <span className="bar" style={{ '--v': r.wins / r.games } as CSSProperties}>{pct(r.wins / r.games)}</span> : '-'}</td>
