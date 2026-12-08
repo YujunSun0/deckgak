@@ -37,7 +37,7 @@ summary { cursor: pointer }
 .top nav a:hover { color: var(--text); background: var(--up) }
 .top nav a[aria-current] { color: var(--key); font-weight: 700 }
 main.wrap { padding-top: 28px; padding-bottom: 64px; min-height: 70vh }
-footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 40px; color: var(--sub); font-size: .82rem }
+footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 40px; color: var(--sub); font-size: .8rem }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
 .head a { font-size: .9rem; color: var(--sub); white-space: nowrap }
 .hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin-bottom: 16px }
@@ -53,17 +53,17 @@ footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bott
 .cover::after { content: ""; position: absolute; inset: 0 }
 .deck-if { background: var(--if); padding: 12px 16px; display: flex; gap: 12px; align-items: center; min-height: 64px }
 .if-label { flex: none; font-size: .8rem; font-weight: 700; color: var(--key) }
-.when-text { font-size: .92rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.when-text { font-size: .9rem; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .cond, .cond-part { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center }
 .plus { color: var(--sub); font-weight: 700 }
 .deck-then { padding: 14px 16px 16px; display: grid; gap: 6px }
 .deck-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
-.deck-title strong { font-size: 1.08rem }
+.deck-title strong { font-size: 1.05rem }
 .deck-title.page h1 { margin: 0 }
-.tier { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; font-weight: 800; font-size: .95rem; color: #10152a }
+.tier { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; font-weight: 800; font-size: .9rem; color: #10152a }
 .tier-S { background: var(--s) } .tier-A { background: var(--a) } .tier-B { background: var(--b) } .tier-C { background: var(--c) }
 .tier-none { border: 1px dashed var(--line); color: var(--sub) }
-.badge { font-size: .78rem; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--sub); white-space: nowrap }
+.badge { font-size: .8rem; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--sub); white-space: nowrap }
 .badge.hot { color: var(--key); border-color: var(--key) }
 .notice { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 14px 0 }
 
@@ -75,8 +75,8 @@ footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bott
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; padding: 12px }
 .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; text-decoration: none; text-align: center }
 .tile:hover { background: var(--up) }
-.tile-name { font-size: .88rem; font-weight: 600; line-height: 1.3; margin-top: 4px }
-.tile small { color: var(--sub); font-size: .78rem }
+.tile-name { font-size: .85rem; font-weight: 600; line-height: 1.3; margin-top: 4px }
+.tile small { color: var(--sub); font-size: .8rem }
 .hex { display: grid; place-items: center; width: 72px; height: 80px; background: var(--dot, var(--line)); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%) }
 .hex img { width: 66px; height: 74px; object-fit: cover; clip-path: inherit }
 .tier-more { background: var(--card); border: 1px solid var(--line); border-radius: 14px }
@@ -86,18 +86,18 @@ footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bott
 /* 그림 */
 .icons { display: flex; flex-wrap: wrap; gap: 6px }
 .icon-box { display: inline-flex; flex-direction: column; align-items: center; gap: 2px }
+.icon[style] { width: calc(var(--s) * var(--k, 1)); height: calc(var(--s) * var(--k, 1)) }
 .icon { display: block; border-radius: 8px; object-fit: cover; flex: none }
 .icon.unit { border: 2px solid var(--line) }
 .icon.cost1 { border-color: var(--c1) } .icon.cost2 { border-color: var(--c2) } .icon.cost3 { border-color: var(--c3) } .icon.cost4 { border-color: var(--c4) } .icon.cost5 { border-color: var(--c5) } .icon.cost7 { border-color: var(--c7) }
-.icon-name { font-size: .75rem; width: 64px; text-align: center; line-height: 1.25; color: var(--sub) }
-.named { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; font-size: .92rem; margin-right: 8px }
-.tag { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: .82rem }
+.named { display: inline-flex; vertical-align: middle; align-items: center; gap: 6px; font-size: .9rem; margin-right: 8px }
+.tag { border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: .8rem }
 .faint { opacity: .5 }
 [data-tip] { cursor: help }
 button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: none }
 
 /* 말풍선 */
-.tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .88rem; line-height: 1.5 }
+.tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .85rem; line-height: 1.5 }
 /* 마우스로 볼 때는 말풍선이 뒤의 그림을 막지 않는다 */
 .tip:not(.touch) { pointer-events: none }
 .tip-head { display: flex; gap: 10px; align-items: center }
@@ -108,7 +108,7 @@ button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: no
 .tip-skill p { margin: 6px 0 0 }
 .tip-skill p small { float: right; color: #7fd4ff }
 .tip-tags, .syn { display: flex; flex-wrap: wrap; gap: 4px }
-.tip-tags span, .syn span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: var(--up); border-radius: 6px; font-size: .82rem }
+.tip-tags span, .syn span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: var(--up); border-radius: 6px; font-size: .8rem }
 .syn { margin-top: 8px }
 .syn b { color: var(--key) }
 .tip-text { white-space: pre-line; color: #d3daef }
@@ -131,7 +131,7 @@ button:hover { border-color: var(--sub) }
 .link { background: none; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; color: var(--sub); font-size: .9rem }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px }
 .filter { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card) }
-.filter a, .filter button { padding: 7px 14px; text-decoration: none; font-size: .92rem; border: 0; border-radius: 0; background: none }
+.filter a, .filter button { padding: 7px 14px; text-decoration: none; font-size: .9rem; border: 0; border-radius: 0; background: none }
 .filter a:hover, .filter button:hover { background: var(--up) }
 .filter a[aria-current], .filter button[aria-pressed=true] { background: var(--key); color: var(--key-ink); font-weight: 700 }
 .find { display: flex; gap: 6px }
@@ -145,10 +145,10 @@ button:hover { border-color: var(--sub) }
 .finder form { display: flex; gap: 8px }
 .finder form input { flex: 1 }
 .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
-.suggest button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; font-size: .88rem }
+.suggest button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; font-size: .85rem }
 .chips, .examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 .chips { margin-top: 10px; min-height: 36px }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: .88rem; border-radius: 20px }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font-size: .85rem; border-radius: 20px }
 .chips .chip { border-color: var(--key); padding-left: 5px }
 .chip .icon { width: 24px; height: 24px; border-radius: 50% }
 .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 5px }
@@ -160,7 +160,7 @@ button:hover { border-color: var(--sub) }
 .num { position: absolute; right: -4px; bottom: -4px; min-width: 20px; padding: 0 4px; border-radius: 10px; background: var(--key); color: var(--key-ink); font-size: .8rem; font-weight: 800; line-height: 20px }
 .tabs { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 10px }
 .costs { display: flex; gap: 6px }
-.cost-dot { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid var(--dot); font-size: .88rem; font-weight: 700 }
+.cost-dot { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid var(--dot); font-size: .85rem; font-weight: 700 }
 .cost-dot[aria-pressed=true] { background: var(--dot); color: #0c1122 }
 .pick-scroll { max-height: 250px; overflow-y: auto; padding: 5px }
 .stage { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .9rem; color: var(--sub) }
@@ -172,14 +172,14 @@ button:hover { border-color: var(--sub) }
 .fit { margin-left: auto; font-size: .85rem; font-weight: 700; color: var(--sub) }
 .fit.good { color: var(--key) }
 .core { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .9rem; color: var(--sub) }
-.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .93rem }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: .9rem }
 .checks li { display: grid; grid-template-columns: 20px 1fr }
 .mark { font-weight: 700; color: var(--sub) }
 .ok .mark { color: var(--key) } .no .mark { color: var(--no) } .part .mark { color: var(--warn) }
 .ask { color: var(--sub) }
-.next { margin: 0; padding: 8px 12px; background: var(--if); border-radius: 8px; font-size: .93rem }
+.next { margin: 0; padding: 8px 12px; background: var(--if); border-radius: 8px; font-size: .9rem }
 .next b { color: var(--key); margin-right: 6px }
-.hit summary { font-size: .88rem; color: var(--sub) }
+.hit summary { font-size: .85rem; color: var(--sub) }
 
 /* 덱 상세, 3신기, 도감 */
 .two { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-top: 24px; align-items: start }
@@ -196,7 +196,7 @@ button:hover { border-color: var(--sub) }
 .opt { display: flex; gap: 8px; align-items: center; margin-top: 6px }
 .holder { display: flex; gap: 12px; padding: 12px 14px; align-items: flex-start }
 .skill { font-size: .9rem; margin: 0 }
-.step { font-size: .88rem }
+.step { font-size: .85rem }
 .step b { color: var(--key); margin-right: 4px }
 .holder .icons { margin-top: 6px }
 .steps { list-style: none; padding: 0; margin: 0 }
@@ -218,8 +218,6 @@ td .icons { flex-wrap: nowrap }
 .dim > * { opacity: .6 }
 .mini { font-size: .85rem; margin-right: 10px }
 .win { padding: 12px 16px; margin-top: 10px }
-.unit-win { display: grid; justify-items: center; align-content: start }
-.stars { font-size: .7rem; color: var(--warn); line-height: 1.2 }
 .mini-items { display: flex; gap: 1px; min-height: 16px }
 .mini-items .icon { border-radius: 3px }
 
@@ -237,13 +235,20 @@ td .icons { flex-wrap: nowrap }
 .trait-hex { flex: none; display: grid; place-items: center; width: 24px; height: 26px; background: var(--r); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%) }
 .trait-hex img { width: 16px; height: 16px; filter: brightness(0) }
 .bronze { --r: #b9835a } .silver { --r: #b4c2d6 } .gold { --r: #f2c94c } .unique { --r: #ff8f5e }
-.row-units { display: flex; flex-wrap: wrap; gap: 4px }
-.row-unit { width: 58px; display: grid; justify-items: center; align-content: start }
-.row-face { position: relative; display: block }
+/* 기물이 10개여도 한 줄에 들어간다 */
+.row-units { display: flex; gap: 4px; min-width: 0 }
+.row-unit { flex: 1 1 0; min-width: 0; max-width: 56px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start }
+.row-face { position: relative; display: block; width: 100% }
+.row-face .icon[style] { width: 100%; height: auto; aspect-ratio: 1 }
+.row-unit .mini-items { width: 100%; gap: 0; justify-content: center }
+.row-unit .mini-items .icon-box { flex: 0 1 33.3%; min-width: 0 }
+.row-unit .mini-items .icon[style] { width: 100%; height: auto; aspect-ratio: 1 }
 .row-face .icon-box { display: block }
-.row-name { position: absolute; left: 2px; right: 2px; bottom: 2px; padding: 8px 0 0; border-radius: 0 0 6px 6px; background: linear-gradient(transparent, #000c 55%); color: #fff; font-size: 11px; line-height: 15px; letter-spacing: -.05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px #000; pointer-events: none; z-index: 2 }
+.row-name { position: absolute; left: 2px; right: 2px; bottom: 2px; padding: 8px 0 0; border-radius: 0 0 6px 6px; background: linear-gradient(transparent, #000c 55%); color: #fff; font-size: .8rem; line-height: 15px; letter-spacing: -.05em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px #000; pointer-events: none; z-index: 2 }
 .row-unit .mini-items { min-height: 18px }
-.cell-star { font-size: .68rem; line-height: 1.3; min-height: 1.3em; color: #b4c2d6 }
+.opt .row-units { flex: 1 }
+.row-face .tag { display: block }
+.cell-star { font-size: .7rem; line-height: 1.3; min-height: 1.3em; color: #b4c2d6 }
 .star3 { color: #f2c94c } .star1 { color: #b9835a }
 .tiers.pad { padding: 0 12px 12px; margin: 0 }
 .place { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 20px; padding: 18px; margin: 10px 0 }
@@ -270,28 +275,24 @@ td .icons { flex-wrap: nowrap }
   .deck.row { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px; border-radius: 10px }
   .row-info { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0 }
   .row-info .deck-title { min-width: 0; gap: 6px }
-  .row-info strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .row-info strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .row-info .deck-title a { min-width: 0 }
-  .row-info .tier { width: 22px; height: 22px; border-radius: 6px; font-size: 12px }
-  .row-info .sub { margin: 0 0 0 auto; font-size: 11px; white-space: nowrap }
+  .row-info .tier { width: 22px; height: 22px; border-radius: 6px; font-size: .85rem }
+  .row-info .sub { margin: 0 0 0 auto; font-size: .8rem; white-space: nowrap }
   .row-tags { flex: none; margin: 0; flex-wrap: nowrap; gap: 3px }
-  .row-tags .badge { font-size: 10px; padding: 0 4px }
-  .row-traits { gap: 2px 5px; font-size: 11px; margin-bottom: 2px }
+  .row-tags .badge { font-size: .7rem; padding: 0 4px }
+  .row-traits { gap: 2px 5px; font-size: .8rem; margin-bottom: 2px }
   .row-trait, .row-emblem { flex: none; gap: 1px }
-  .row-emblem { font-size: 10px; margin-left: auto }
+  .row-emblem { font-size: .7rem; margin-left: auto }
   .row-emblem + .row-emblem, .wide { display: none }
   .trait-hex { width: 18px; height: 20px }
   .trait-hex img { width: 12px; height: 12px }
-  /* 기물이 10개여도 한 줄에 들어간다 */
-  .row-units { flex-wrap: nowrap; gap: 2px }
-  .row-unit { flex: 1 1 0; min-width: 0; max-width: 44px }
-  .row-face { width: 100% }
-  .row-face .icon { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 6px }
+  .row-units { gap: 2px }
+  .row-unit { max-width: 44px }
+  .row-face .icon[style] { border-radius: 6px }
   .row-name { font-size: 9px; line-height: 12px }
   .row-unit .cell-star { font-size: 9px }
-  .row-unit .mini-items { width: 100%; min-height: 0; gap: 0; justify-content: center }
-  .row-unit .mini-items .icon-box { flex: 0 1 33.3%; min-width: 0 }
-  .row-unit .mini-items .icon { width: 100% !important; height: auto !important; aspect-ratio: 1 }
+  .row-unit .mini-items { min-height: 0 }
   .place { grid-template-columns: minmax(0, 1fr); padding: 10px }
   .place-traits { flex-direction: row; flex-wrap: wrap; order: 1; gap: 6px 12px }
 }
@@ -302,7 +303,17 @@ td .icons { flex-wrap: nowrap }
   .pick-scroll { max-height: 190px }
 }
 @media (max-width: 640px) {
-  html { font-size: 14px }
+  html { font-size: 14px; --k: .82 }
+  .pick .icon, .chip .icon { --k: 1 }
+  .hex { width: 56px; height: 62px }
+  .hex img { width: 51px; height: 57px }
+  .grid, .best { gap: 8px }
+  .holder, .best-row, .change, .win, .hit, .finder-in, .deck-then { padding: 10px 12px }
+  .deck-if { padding: 8px 12px; min-height: 0 }
+  .tier { width: 22px; height: 22px; border-radius: 6px; font-size: .85rem }
+  .two section { padding: 12px 14px }
+  .plain { gap: 10px }
+  th, td { padding: 6px 8px }
   .numbers { gap: 8px 18px }
   .numbers dd { font-size: 1.2rem }
   input, select { font-size: 16px }
@@ -321,8 +332,6 @@ td .icons { flex-wrap: nowrap }
   .tier-mark { font-size: 1.4rem }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); padding: 8px }
   .parts .picks { grid-template-columns: repeat(5, 1fr); max-width: 300px }
-  .best-row { grid-template-columns: auto 1fr }
-  .best-row .icons { grid-column: 2 }
 }
 
 /* 패치노트 */
@@ -335,5 +344,5 @@ td .icons { flex-wrap: nowrap }
 .change-head strong { flex: 1; line-height: 1.3 }
 .change-head small { color: var(--sub); font-weight: 400 }
 .change-head > b { flex: none; font-size: .85rem }
-.change ul, .fixes { margin: 8px 0 0; padding-left: 18px; font-size: .92rem }
+.change ul, .fixes { margin: 8px 0 0; padding-left: 18px; font-size: .9rem }
 .patch-src { margin-top: 28px }

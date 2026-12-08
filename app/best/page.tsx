@@ -28,9 +28,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
               const s = sets.get(x.name)![0];
               return (
                 <div key={x.name} className="card best-row">
-                  <Icon kind="unit" name={x.name} size={48} />
+                  <Icon kind="unit" name={x.name} size={44} />
                   <div><strong>{x.name}</strong><p className="sub">{s.games}판 · 평균 {num(s.avg)}등</p></div>
-                  <div className={`icons${s.games < MIN ? ' faint' : ''}`}>{s.items.map((n, i) => <Icon key={i} kind="item" name={n} size={36} />)}</div>
+                  <div className={`icons${s.games < MIN ? ' faint' : ''}`}>{s.items.map((n, i) => <Icon key={i} kind="item" name={n} size={32} />)}</div>
                 </div>
               );
             })}</div>

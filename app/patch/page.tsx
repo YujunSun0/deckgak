@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           <h2>{title} <small>{list.length}개</small></h2>
           <div className="grid small">{list.map(([kind, name, dir, ...lines]) => (
             <div key={name} className="card change">
-              <div className="change-head">{kind && <Icon kind={kind} name={name} size={40} />}<strong>{name}{kind === 'unit' && <small> {costOf(name)}코스트</small>}</strong><b className={`dir-${dir}`}>{DIR[dir]}</b></div>
+              <div className="change-head">{kind && <Icon kind={kind} name={name} size={44} />}<strong>{name}{kind === 'unit' && <small> {costOf(name)}코스트</small>}</strong><b className={`dir-${dir}`}>{DIR[dir]}</b></div>
               <ul>{lines.map((l) => { const [a, b] = l.split(' → '); return <li key={l}>{b && l.split(' → ').length === 2 ? <>{a} → <b>{b}</b></> : l}</li>; })}</ul>
             </div>
           ))}</div>

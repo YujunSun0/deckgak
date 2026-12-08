@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Filter, one, type Query } from '@/components/filter';
-import { Icon, Tier } from '@/components/ui';
+import { Icon, Tier, Units } from '@/components/ui';
 import { db } from '@/lib/db';
 import { allDecks, BAND, byTier, num, pct, statPatch, when } from '@/lib/decks';
 import type { Kind } from '@/lib/info';
@@ -63,12 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       {kind === 'wins' && (await recentWins()).map((w) => (
         <div className="card win" key={w.id}>
           <p className="sub">{when(w.at)} · {w.level}레벨</p>
-          <div className="icons">{w.units.map((u) => (
-            <div className="unit-win" key={u.name}>
-              <Icon kind="unit" name={u.name} size={44} /><span className="stars" aria-label={`${u.star}성`}>{'★'.repeat(u.star)}</span>
-              <div className="mini-items">{u.items.map((x, k) => <Icon key={k} kind="item" name={x} size={16} />)}</div>
-            </div>
-          ))}</div>
+          <Units list={w.units} />
         </div>
       ))}
     </>

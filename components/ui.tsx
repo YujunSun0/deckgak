@@ -1,23 +1,36 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { headline, type Cond, type Deck } from '@/lib/decks';
 import { costOf, iconOf, kindOf, type Kind } from '@/lib/info';
 
-export function Icon({ kind, name, size = 40, label = false }: { kind: Kind; name: string; size?: number; label?: boolean }) {
+// 그림 크기는 css의 --s로 정한다. 휴대폰에서는 한꺼번에 작아진다.
+const sized = (size: number) => ({ '--s': `${size}px` }) as CSSProperties;
+export function Icon({ kind, name, size = 40 }: { kind: Kind; name: string; size?: number }) {
   const src = iconOf(kind, name);
   if (!src) return <span className="tag">{name}</span>;
   return (
     <span className="icon-box" data-tip={`${kind}:${name}`}>
-      <img className={`icon ${kind}${kind === 'unit' ? ` cost${costOf(name)}` : ''}`} src={src} alt={label ? '' : name} loading="lazy" style={{ width: size, height: size }} />
-      {label && <span className="icon-name">{name}</span>}
+      <img className={`icon ${kind}${kind === 'unit' ? ` cost${costOf(name)}` : ''}`} src={src} alt={name} loading="lazy" style={sized(size)} />
     </span>
   );
 }
-export const Units = ({ names, size, label }: { names: string[]; size?: number; label?: boolean }) => (
-  <div className="icons">{names.map((n) => <Icon key={n} kind="unit" name={n} size={size} label={label} />)}</div>
-);
+// 기물 한 줄. 사이트 어디서나 같은 크기로, 이름은 그림 안에 보여준다.
+export const shortName = (n: string) => n.replace(/^(K\/DA|True Damage) /, '');
+export function Units({ list }: { list: { name: string; star?: number; items?: string[] }[] }) {
+  const stars = list.some((u) => u.star), items = list.some((u) => u.items?.length);
+  return (
+    <div className="row-units">{list.map(({ name, star, items: its }) => (
+      <div key={name} className="row-unit">
+        {stars && <span className={`cell-star star${star}`} aria-label={star ? `${star}성` : undefined}>{'★'.repeat(star ?? 0)}</span>}
+        <span className="row-face"><Icon kind="unit" name={name} size={52} /><span className="row-name" aria-hidden="true">{shortName(name)}</span></span>
+        {items && <div className="mini-items">{its?.map((x, i) => <Icon key={i} kind="item" name={x} size={18} />)}</div>}
+      </div>
+    ))}</div>
+  );
+}
 export function Named({ name, size = 28 }: { name: string; size?: number }) {
   const kind = kindOf(name), src = kind && iconOf(kind, name);
-  return <span className="named" data-tip={kind ? `${kind}:${name}` : undefined}>{src && <img className={`icon ${kind}`} src={src} alt="" loading="lazy" style={{ width: size, height: size }} />}{name}</span>;
+  return <span className="named" data-tip={kind ? `${kind}:${name}` : undefined}>{src && <img className={`icon ${kind}`} src={src} alt="" loading="lazy" style={sized(size)} />}{name}</span>;
 }
 export function Tier({ tier }: { tier: string | null | undefined }) {
   return tier ? <span className={`tier tier-${tier}`} role="img" aria-label={`${tier} 티어`}>{tier}</span> : <span className="tier tier-none" role="img" title="티어 없음" aria-label="티어 없음">–</span>;
@@ -51,7 +64,7 @@ export function DeckCard({ deck }: { deck: Deck }) {
       <div className="deck-then">
         <div className="deck-title"><Tier tier={s?.tier} /><Link className="cover" href={`/decks/${deck.id}`}><strong>{deck.name}</strong></Link><Badges list={deck.badges} /></div>
         <p className="sub">{[deck.play_style, s?.tier ? `평균 ${s.avg_place!.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null, `채널 ${deck.buzz}곳`].filter(Boolean).join(' · ')}</p>
-        {units ? <Units names={units} size={34} /> : <p className="sub">배치 확인 중</p>}
+        {units ? <Units list={units.map((name) => ({ name, ...deck.final?.kit?.[name] }))} /> : <p className="sub">배치 확인 중</p>}
       </div>
     </article>
   );

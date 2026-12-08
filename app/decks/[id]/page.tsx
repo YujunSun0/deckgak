@@ -44,8 +44,8 @@ export default async function Page({ params }: Props) {
     <div className="level" key={i}>
       <b>{label(row)}</b>
       <div>
-        <Units names={row.units} size={40} />
-        {row.optional.length > 0 && <div className="opt"><span className="sub">바꿔 넣기</span><Units names={row.optional} size={32} /></div>}
+        <Units list={row.units.map((name) => ({ name }))} />
+        {row.optional.length > 0 && <div className="opt"><span className="sub">바꿔 넣기</span><Units list={row.optional.map((name) => ({ name }))} /></div>}
         {row.note && <p className="sub">{row.note}</p>}
         <At source={source} time={row.time} />
       </div>
@@ -105,7 +105,7 @@ export default async function Page({ params }: Props) {
           <h2>많이 쓰는 아이템 <small>실제 전적</small></h2>
           <div className="grid small">{d.items.map((x) => (
             <div className="card holder" key={x.champion}>
-              <Icon kind="unit" name={x.champion} size={48} />
+              <Icon kind="unit" name={x.champion} size={44} />
               <div>
                 <strong>{x.champion}</strong>
                 <div className="icons">{x.items.map((n) => <Icon key={n} kind="item" name={n} size={32} />)}</div>
@@ -120,7 +120,7 @@ export default async function Page({ params }: Props) {
           <h2>핵심 템 <small>영상</small></h2>
           <div className="grid small">{items.map(({ row, source }, i) => (
             <div className="card holder" key={i}>
-              <Icon kind="unit" name={row.champion} size={48} />
+              <Icon kind="unit" name={row.champion} size={44} />
               <div>
                 <strong>{row.champion}</strong>
                 <div className="icons">{row.items.map((n, j) => <Icon key={j} kind="item" name={n} size={32} />)}</div>

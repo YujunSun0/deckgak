@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ALIASES } from '@/src/aliases';
 import { createParser, search, type Situation, type Terms } from '@/src/parse';
 import { recommend } from '@/src/recommend.mjs';
@@ -135,10 +135,12 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
     })}</div>
   );
   const face = (name: string, kind: 'unit' | 'item', key: string | number) => {
-    const p = icons.get(name), size = kind === 'unit' ? 40 : 28;
+    const p = icons.get(name), style = { '--s': kind === 'unit' ? '52px' : '28px' } as CSSProperties;
     if (!p) return <span key={key} className="tag">{name}</span>;
-    return <span key={key} className="icon-box" data-tip={`${kind}:${name}`}><img src={p.icon} alt={name} loading="lazy" className={`icon ${kind}${p.cost ? ` cost${p.cost}` : ''}`} style={{ width: size, height: size }} /></span>;
+    return <span key={key} className="icon-box" data-tip={`${kind}:${name}`}><img src={p.icon} alt={name} loading="lazy" className={`icon ${kind}${p.cost ? ` cost${p.cost}` : ''}`} style={style} /></span>;
   };
+
+  const line = (names: string[]) => <div className="row-units">{names.map((n) => <div key={n} className="row-unit"><span className="row-face">{face(n, 'unit', n)}<span className="row-name" aria-hidden="true">{n.replace(/^(K\/DA|True Damage) /, '')}</span></span></div>)}</div>;
 
   return (
     <div className="finder">
@@ -179,7 +181,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
           return (
             <article key={h.deck.id} className={`card hit${i ? '' : ' first'}`}>
               <div className="deck-title"><TierMark t={h.deck.tier} /><Link href={`/decks/${h.deck.id}`}><strong>{h.deck.name}</strong></Link><span className={`fit${h.fit >= 0.8 ? ' good' : ''}`}>{fitWord(h.fit)}</span></div>
-              {h.deck.units.length > 0 && <div className="icons">{h.deck.units.map((n) => face(n, 'unit', n))}</div>}
+              {h.deck.units.length > 0 && line(h.deck.units)}
               {core && <div className="core"><span>{core.champion} 템</span>{core.items.slice(0, 4).map((n, k) => face(n, 'item', k))}</div>}
               <ul className="checks">
                 <Check list={h.met} cls="ok" mark="✔" word="맞음" />
@@ -199,7 +201,7 @@ export function Finder({ decks, recipes, patch, terms, parts, made, champions, g
         {!hits.length && decks.filter((d) => d.tier).slice(0, 4).map((d) => (
           <article key={d.id} className="card hit">
             <div className="deck-title"><TierMark t={d.tier} /><Link href={`/decks/${d.id}`}><strong>{d.name}</strong></Link>{d.avg !== null && <span className="sub">평균 {d.avg.toFixed(2)}등</span>}</div>
-            <div className="icons">{d.units.map((n) => face(n, 'unit', n))}</div>
+            {line(d.units)}
           </article>
         ))}
       </div>
