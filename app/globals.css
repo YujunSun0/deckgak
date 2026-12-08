@@ -36,6 +36,15 @@ summary { cursor: pointer }
 .top nav a { text-decoration: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap; color: var(--sub); font-weight: 500 }
 .top nav a:hover { color: var(--text); background: var(--up) }
 .top nav a[aria-current] { color: var(--key); font-weight: 700 }
+.nav-item { position: relative; flex: none; display: grid; align-items: center }
+/* 위쪽 여백까지 메뉴라서 마우스가 내려가는 동안 닫히지 않는다 */
+.nav-sub { position: absolute; top: 100%; left: 0; min-width: 100%; padding-top: 8px; animation: drop .12s ease-out }
+.nav-sub ul { list-style: none; margin: 0; padding: 6px; background: var(--card); border: 1px solid #3a4672; border-radius: 12px; box-shadow: 0 12px 32px #000a }
+.top .nav-sub a { display: block; padding: 8px 14px; font-size: .9rem }
+@keyframes drop { from { opacity: 0; translate: 0 -4px } }
+@media (prefers-reduced-motion: reduce) { .nav-sub { animation: none } }
+@media (min-width: 761px) { .top nav { overflow: visible; align-self: stretch } }
+@media (max-width: 760px) { .nav-sub { display: none } }
 main.wrap { padding-top: 28px; padding-bottom: 64px; min-height: 70vh }
 footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 40px; color: var(--sub); font-size: .8rem }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
@@ -552,7 +561,6 @@ button.cell:focus-visible { outline-offset: -4px }
 }
 @media (max-width: 385px) {
   .top nav { min-width: 0; overflow-x: auto; scrollbar-width: none }
-  .top nav a { flex: none }
 }
 @media (min-width: 1080px) {
   .build-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start }

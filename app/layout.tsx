@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { Black_Han_Sans } from 'next/font/google';
 import Link from 'next/link';
-import { Nav } from '@/components/nav';
+import { Nav, type Menu } from '@/components/nav';
 import { Tips } from '@/components/tips';
+import { notes } from '@/data/notes.mjs';
 import { recommendOn } from '@/lib/recommend';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
@@ -16,7 +17,17 @@ export const metadata: Metadata = {
   icons: 'data:,',
 };
 
-const MENU: [string, string][] = [['/decks', '티어표'], ['/best', '3신기'], ['/stats', '통계'], ['/ranking', '랭킹'], ['/tools', '도구'], ['/info', '도감'], ['/patch', '패치노트']];
+const costs = (path: string) => [1, 2, 3, 4, 5, 7].map((c): [string, string] => [`${path}?cost=${c}`, `${c}코스트`]);
+const menu = (): Menu[] => [
+  { href: '/', label: recommendOn() ? '덱 찾기' : '홈', sub: [['/', recommendOn() ? '내 상황으로 찾기' : '홈'], ['/decks?view=tile', '한눈에 보는 티어표'], ['/decks?view=list&period=1', '오늘 새로 뜬 덱']] },
+  { href: '/decks', label: '티어표', sub: [['/decks', '전체 덱'], ['/decks?style=reroll', '리롤 덱'], ['/decks?style=8', '8레벨 덱'], ['/decks?style=9', '9레벨 이상 덱'], ['/decks?view=tile', '간단히 보기'], ['/decks?view=list', '최신 조건순']] },
+  { href: '/best', label: '3신기', sub: [['/best', '전체 챔피언'], ...costs('/best')] },
+  { href: '/stats', label: '통계', sub: [['/stats', '챔피언'], ['/stats?kind=item', '아이템'], ['/stats?kind=trait', '시너지'], ['/stats?kind=deck', '덱'], ['/stats?kind=wins', '최근 1등 덱']] },
+  { href: '/ranking', label: '랭킹', sub: [['/ranking', '전체'], ['/ranking?tier=CHALLENGER', '챌린저'], ['/ranking?tier=GRANDMASTER', '그랜드마스터'], ['/ranking?tier=MASTER', '마스터']] },
+  { href: '/tools', label: '도구', sub: [['/tools/builder', '배치툴'], ['/tools/smeech', '스미치 해금 도우미'], ['/tools/unlock', '해금 조건'], ['/tools/odds', '리롤 확률']] },
+  { href: '/info', label: '도감', sub: [['/info', '챔피언'], ['/info?kind=item', '아이템'], ['/info?kind=trait', '시너지'], ['/info?kind=augment', '증강']] },
+  { href: '/patch', label: '패치노트', sub: notes.map((n, k): [string, string] => [k ? `/patch?v=${n.patch}` : '/patch', `${n.patch} 패치`]) },
+];
 export default function Layout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   return (
     <html lang="ko" className={display.variable}>
@@ -25,7 +36,7 @@ export default function Layout({ children, modal }: { children: React.ReactNode;
         <header className="top">
           <div className="wrap">
             <Link href="/" className="logo">덱<span>각</span></Link>
-            <Nav menu={[['/', recommendOn() ? '덱 찾기' : '홈'], ...MENU]} />
+            <Nav menu={menu()} />
           </div>
         </header>
         <main id="main" className="wrap">{children}</main>
