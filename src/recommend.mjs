@@ -107,7 +107,9 @@ export function recommend(s, decks, { recipes, patch, now = Date.now() }) {
     let best = null;
     for (const src of d.sources) for (const route of src.detail.go_routes) {
       const f = fitRoute(s, route, src.detail, units, recipes);
-      if (!best || f.fit > best.fit) best = { ...f, route, source: src };
+      // 여러 조건 중 부족한 것 없이 갈 수 있는 쪽을 먼저 고른다.
+      const full = f.fit >= MIN_FIT - 1e-9 && !f.missing.length;
+      if (!best || Number(full) - Number(best.full) > 0 || (full === best.full && f.fit > best.fit)) best = { ...f, full, route, source: src };
     }
     if (!best) continue;
     const fresh = 0.5 ** (Math.max(0, age) / DAY / 3);

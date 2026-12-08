@@ -25,3 +25,8 @@ test('증강 조건만 있는 덱은 같은 조건이면 뒤로', () => assert.d
 test('포함 N개 이상은 이름 하나로 다 맞다고 보지 않는다', () => { const [h] = recommend({ items: ['구인수의 격노검'], units: [u('비에고')], stage: null }, [deck(1, [cond('아이템', ['구인수의 격노검'], '구인수의 격노검 포함 AD 완제템 3개 이상'), cond('기물', ['비에고'])])], { recipes, patch: 'p', now }); assert.equal(h.met.length, 1); assert.equal(h.partly.length, 1); });
 test('부족한 조건이 있는 덱은 최신이어도 아래로', () => assert.deepEqual(go({ units: [u('비에고')] }, deck(1, [cond('기물', ['비에고']), cond('아이템', ['무한의 대검'])]), deck(2, [cond('기물', ['비에고'])], { days: 5 })), [2, 1]));
 test('상징은 AP, AD 재료로 치지 않는다', () => { const ap = deck(1, [cond('아이템', [], 'AP템')]), ad = deck(2, [cond('아이템', [], 'AD템')]); for (const i of Object.keys(recipes).filter((x) => /상징$/.test(x))) assert.deepEqual(go({ items: [i] }, ap, ad), []); });
+test('한 덱에 조건이 여럿이면 부족한 것 없는 조건을 고른다', () => {
+  const d = deck(1, [cond('기물', ['비에고']), cond('아이템', ['무한의 대검'])]);
+  (d.sources[0].detail.go_routes as object[]).push({ summary: '', all_of: [cond('기물', ['비에고', '아리'], '비에고 또는 아리')], time: '00:02' });
+  assert.equal(recommend({ items: [], units: [u('비에고')], stage: null }, [d], { recipes, patch: 'p', now })[0].missing.length, 0);
+});
