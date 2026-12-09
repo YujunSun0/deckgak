@@ -41,3 +41,20 @@ test('새 추가 패치: 수치가 바뀌면 새 패치, 버그 수정뿐이면 
   assert.deepEqual(data.midPatches['19.1'].sort(), ['DECEMBER 2ND', 'DECEMBER 8TH', 'DECEMBER 9TH']);
   assert.deepEqual(await update({ data, patches, ids: ['19.1'], articles, schedule: [], summarize }), []);
 });
+
+test('공식 뉴스에서 다음 시즌 소식을 찾는다', async () => {
+  const { newsItems, seasonNews } = await import('../src/patchwatch.mjs');
+  const page = { blades: [{ items: [
+    { title: 'Teamfight Tactics patch 19.1', publishedAt: '2026-12-01T19:00:00Z', action: { payload: { url: '/en-us/news/game-updates/teamfight-tactics-patch-19-1' } } },
+    { title: 'TFT Dev: Next Set Sneak Peek', publishedAt: '2026-11-02T17:00:00Z', action: { payload: { url: '/en-us/news/dev/new-client-set-20-tease' } } },
+    { title: 'TFT Set 20 Overview', publishedAt: '2026-11-17T14:00:00Z', action: { payload: { url: 'https://youtube.com/x' } } },
+    { title: 'Sign In', action: { payload: { url: '/' } } },
+    { title: 'Top 100 sets of 2026', publishedAt: '2026-11-01T00:00:00Z', action: { payload: { url: '/x' } } },
+  ] }] };
+  const items = newsItems(page);
+  assert.equal(items.length, 4);
+  const r = seasonNews(items, 19);
+  assert.equal(r?.set, 20);
+  assert.deepEqual(r.items.map((x: { at: string }) => x.at.slice(0, 10)), ['2026-11-02', '2026-11-17']);
+  assert.equal(seasonNews(items, 20), null);
+});

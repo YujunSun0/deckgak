@@ -43,6 +43,10 @@ jobs:
         id: cdragon
         run: node scripts/cdragon-watch.mjs
         continue-on-error: true # 이 단계가 실패해도 패치노트는 올린다
+      - name: 공식 뉴스에서 다음 시즌 소식 확인
+        id: news
+        run: node scripts/news-watch.mjs
+        continue-on-error: true
       - name: 게임 정보를 공식 자료와 대조
         id: verify
         run: node scripts/verify.mjs
@@ -68,16 +72,31 @@ jobs:
             exit 0
           fi
           git pull --rebase origin main && git push origin HEAD:main
-      - name: 다음 시즌이 시험 서버에 나오면 알리기
-        if: ${{ steps.cdragon.outputs.next != '' && !cancelled() }}
+      # 뉴스 알림과 시험 서버 알림은 제목이 달라서 따로 열린다. 같은 제목이 이미 열려 있으면 새로 열지 않는다.
+      - name: 다음 시즌 소식이 나오면 알리기
+        if: ${{ (steps.cdragon.outputs.next != '' || steps.news.outputs.news != '') && !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
           NEXT: ${{ steps.cdragon.outputs.next }}
+          NEWS: ${{ steps.news.outputs.news }}
+          LINKS: ${{ steps.news.outputs.links }}
           OWNER: ${{ github.repository_owner }}
         run: |
           gh label create season --color 5319E7 --description '새 시즌 준비' --force
-          if [ -z "$(gh issue list --label season --state open --json number --jq '.[0].number // empty')" ]; then
-            gh issue create --label season --title "${NEXT}시즌이 시험 서버에 나왔어요" --body "@$OWNER ${NEXT}시즌 챔피언과 시너지가 시험 서버(PBE) 자료에 올라왔어요. 목록은 data/next-season.json에 저장했어요.
+          notify() {
+            if ! gh issue list --label season --state open --json title --jq '.[].title' | grep -qxF "$1"; then
+              gh issue create --label season --title "$1" --body "$2"
+            fi
+          }
+          if [ -n "$NEWS" ]; then
+            notify "${NEWS}시즌 소식이 라이엇 공식 뉴스에 나왔어요" "@$OWNER 라이엇 공식 뉴스에 ${NEWS}시즌 글이 올라왔어요.
+
+          $LINKS
+
+          예고 글은 보통 출시 4주 전, 시즌 소개는 2주 전에 나와요. 시험 서버 자료가 나오면 따로 알려요."
+          fi
+          if [ -n "$NEXT" ]; then
+            notify "${NEXT}시즌이 시험 서버에 나왔어요" "@$OWNER ${NEXT}시즌 챔피언과 시너지가 시험 서버(PBE) 자료에 올라왔어요. 목록은 data/next-season.json에 저장했어요.
 
           정식 출시는 보통 2~3주 뒤예요. Claude에게 '${NEXT}시즌 준비 시작'이라고 말하면 출시 날 바꿀 자료를 만들어요."
           fi

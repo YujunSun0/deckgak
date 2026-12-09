@@ -12,6 +12,29 @@ export const htmlLines = (html) => html.replace(/<(style|script)[\s\S]*?<\/\1>/g
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#39;|&rsquo;/g, "'").split('\n').map((l) => l.trim()).filter(Boolean);
 export const pageData = (html) => JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]).props.pageProps.page;
 
+// 공식 뉴스 목록(pageData의 결과)에서 글 제목, 날짜, 주소를 모은다.
+export function newsItems(page) {
+  const out = [];
+  (function walk(o) {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.title === 'string' && o.publishedAt) out.push({ title: o.title, at: o.publishedAt, url: o.action?.payload?.url ?? '' });
+    Object.values(o).forEach(walk);
+  })(page);
+  return out;
+}
+
+// 지금 시즌보다 높은 세트 번호("Set 20", "set-20-tease", "patch 20.1")가 제목이나 주소에 나온 글. 가장 높은 시즌만 돌려준다.
+export function seasonNews(items, current) {
+  const hits = items.map((x) => {
+    const n = Math.max(0, ...[...`${x.title} ${x.url}`.matchAll(/\bset[\s-]?(\d{2})\b|\bpatch[\s-](\d{2})[.-]\d+/gi)].map((m) => Number(m[1] ?? m[2])));
+    return { ...x, set: n };
+  }).filter((x) => x.set > current);
+  if (!hits.length) return null;
+  const set = Math.max(...hits.map((x) => x.set));
+  return { set, items: hits.filter((x) => x.set === set).sort((a, b) => a.at.localeCompare(b.at)) };
+}
+
 // 목록 페이지에 있는 19시즌 이후 패치 번호
 export const patchIds = (html) => [...new Set([...html.matchAll(/teamfight-tactics-patch-(\d+)-(\d+)/g)].filter((m) => Number(m[1]) >= 19).map((m) => `${m[1]}.${m[2]}`))];
 
