@@ -99,7 +99,7 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
       <div className="build-wrap">
       <div>
       <div className="place card build">
-        <ul className="place-traits">{lines.map((t) => <li key={t.name} className={t.rank ? '' : 'off'} data-tip={`trait:${t.name}`}><span className={`trait-hex ${t.rank ?? ''}`}>{traits[t.name].icon && <img src={traits[t.name].icon} alt="" />}</span>{t.name}<b>{t.count}{t.next && <small>/{t.next}</small>}</b></li>)}{!lines.length && <li className="sub">챔피언을 넣으면 시너지가 나와요.</li>}</ul>
+        <ul className="place-traits">{lines.map((t) => <li key={t.name} className={t.rank ? '' : 'off'} data-tip={`trait:${t.name}`}><span className={`trait-hex ${t.rank ?? ''}`}>{traits[t.name].icon && <img src={traits[t.name].icon} alt="" />}</span>{t.name}<b>{t.count}{t.next && <small>/{t.next}</small>}</b></li>)}{!lines.length && <li className="sub">시너지가 여기 나와요</li>}</ul>
         <div className="hexes">
           <p className="place-side">상대 쪽</p>
           {[0, 1, 2, 3].map((row) => (
