@@ -5,7 +5,6 @@ import postgres from 'postgres';
 const g = globalThis as unknown as { deckgakSql?: ReturnType<typeof postgres> };
 export function db() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL이 없습니다.');
-  // Vercel은 6543(트랜잭션 풀러)으로 붙는다. 이 방식은 미리 준비한 쿼리를 쓸 수 없다.
-  const pooled = new URL(process.env.DATABASE_URL).port === '6543';
-  return (g.deckgakSql ??= postgres(process.env.DATABASE_URL, { ssl: 'require', max: 5, connect_timeout: 15, idle_timeout: 60, prepare: !pooled }));
+  // Vercel에서는 서버마다 연결 2개만 쓴다. 6543(트랜잭션 풀러)은 동시에 보낸 쿼리가 멈춰서 쓰지 않는다.
+  return (g.deckgakSql ??= postgres(process.env.DATABASE_URL, { ssl: 'require', max: process.env.VERCEL ? 2 : 5, connect_timeout: 15, idle_timeout: 60 }));
 }
