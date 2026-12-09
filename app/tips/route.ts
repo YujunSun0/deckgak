@@ -1,4 +1,6 @@
 import type { Tip } from '@/components/tips';
+import { notes } from '@/data/notes.mjs';
+import patches from '@/data/patches.json';
 import recipes from '@/data/recipes.json';
 import terms from '@/data/terms.json';
 import { db } from '@/lib/db';
@@ -34,5 +36,17 @@ export async function GET() {
   }
   for (const { name } of info.traits) out[`trait:${name}`] = { icon: iconOf('trait', name), text: details.traits[name]?.text, steps: details.traits[name]?.steps.filter((x) => x[1]) };
   for (const a of info.augments) out[`augment:${a.name}`] = { icon: iconOf('augment', a.name), text: a.text };
+  // 설명을 받은 뒤에 나온 공식 패치의 변경 내용을 붙인다. 오래된 패치가 먼저.
+  const since = Date.parse((details as unknown as { at: string }).at);
+  for (const n of [...notes].reverse()) {
+    const from = Date.parse(patches.find((p) => p.patch === n.patch)?.from ?? '');
+    if (!(from > since)) continue;
+    for (const [, list] of n.groups as unknown as [string, [string, string, string, ...string[]][]][]) {
+      for (const [kind, name, , ...lines] of list) {
+        const keys = kind === 'unit' ? terms.champions.filter((c) => c.label === name || c.name === name).flatMap((c) => [`unit:${c.label}`, `unit:${c.name}`]) : [`${kind}:${name}`];
+        for (const k of new Set(keys)) if (out[k]) (out[k].changed ??= []).push({ patch: n.patch, lines });
+      }
+    }
+  }
   return Response.json(out, { headers: { 'Cache-Control': 'private, max-age=300' } });
 }

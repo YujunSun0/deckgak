@@ -597,3 +597,7 @@ button.cell:focus-visible { outline-offset: -4px }
   .rank-badges { display: flex; margin: 2px 0 0 }
   .row-info .row-tags { flex-wrap: wrap }
 }
+.tip-changed { margin-top: 8px; padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, var(--key) 12%, transparent); font-size: .82rem }
+.tip-changed p { margin: 0 0 3px }
+.tip-changed b { color: var(--key); margin-right: 4px }
+.tip-changed small { color: var(--sub) }

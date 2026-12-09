@@ -54,10 +54,10 @@ await check('공식 패치 일정', async () => {
   for (const [p, d] of found) if (Number(p.split('.')[0]) >= 19 && !schedule.some((s) => s.patch === p)) bad.push(`일정에 없는 패치: ${p} ${d}`);
   return bad;
 });
-await check('스킬 설명이 지금 패치보다 최신', () => {
+// 스킬 설명은 자동으로 받지 않는다(출처 사이트 약관). 대신 말풍선에 공식 패치 변경 내용이 붙는다. 알림만 한다.
+{
   const now = patches.filter((p) => Date.parse(p.from) <= Date.now()).at(-1);
-  // 자료를 가져온 사이트가 새 수치를 반영할 시간을 하루 준다.
-  return Date.now() > Date.parse(now.from) + 86_400_000 && Date.parse(details.at) < Date.parse(now.from) ? [`${now.patch} 이후 다시 받지 않음: node scripts/build-details.mjs`] : [];
-});
+  if (Date.parse(details.at) < Date.parse(now.from)) console.log(`· 참고: 스킬 설명은 ${now.patch} 전 것이에요. 말풍선에 공식 변경 내용이 함께 나와요.`);
+}
 console.log(fail ? `\n다른 점 ${fail}개` : '\n모두 공식 자료와 같습니다.');
 if (fail) process.exitCode = 1;

@@ -8,6 +8,7 @@ export type Tip = {
   icon?: string; cost?: number; text?: string; sub?: string; stat?: string | null; items?: Img[]; steps?: [number, string][];
   skills?: { traits: Img[]; skill: string; text: string; mana: string | null; unlock: string | null }[];
   decks?: { id: string; name: string; tier: string | null }[];
+  changed?: { patch: string; lines: string[] }[];
 };
 let cache: Promise<Record<string, Tip>> | null = null;
 const load = () => (cache ??= fetch('/tips').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { cache = null; throw e; }));
@@ -102,6 +103,7 @@ export function Tips() {
       {tip.text && <p className="tip-text">{tip.text}</p>}
       {!!tip.steps?.length && <ul className="tip-steps">{tip.steps.map(([n, t]) => <li key={n}><b>{n}</b><span>{t}</span></li>)}</ul>}
       {!!tip.items?.length && <div className="tip-row"><small>{unit ? '많이 쓰는 템' : '재료'}</small>{tip.items.map((x, i) => <span key={i} className="tip-item">{x.icon && <img src={x.icon} alt="" className="icon" width={24} height={24} />}{x.name}</span>)}</div>}
+      {!!tip.changed?.length && <div className="tip-changed">{tip.changed.map((c) => <p key={c.patch}><b>{c.patch} 변경</b> {c.lines.join(' · ')}</p>)}<small>위 설명에는 아직 반영되지 않았을 수 있어요.</small></div>}
       {!!tip.decks?.length && <div className="tip-row"><small>쓰는 덱</small>{tip.decks.map((d) => <Link key={d.id} href={`/decks/${d.id}`} scroll={false}>{d.tier ? `${d.tier} ` : ''}{d.name}</Link>)}</div>}
     </div>
   );

@@ -2,14 +2,13 @@
 import { createMatcher } from './boards.mjs';
 import { checkPrompt, checkSchema, claimsOf, decide } from './check.mjs';
 import { extractPrompt, extractSchema } from './extract.mjs';
-import { BusyError, QuotaError, watch } from './gemini.mjs';
+import { BusyError, GoneError, liveModels, QuotaError, watch } from './gemini.mjs';
 import { currentPatch, patchAt } from './patch.mjs';
 import { nextVideos, popularity } from './queue.mjs';
 import { lock, refresh } from './review.mjs';
 import { insertConditions, saveVideo, warningsOf } from './save.mjs';
 import { details, findIds, subscribers, score, seconds, skipReason } from './youtube.mjs';
 
-export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash']; // 무료 한도가 모델마다 따로 있다
 const DAY = 86_400_000;
 const PASS = 4;
 
@@ -39,7 +38,7 @@ async function extract(sql, v, model) {
     const video = { id: v.id, title: v.title, channel: v.channel, channelId: v.channel_id, publishedAt: new Date(v.published_at).toISOString(), sec: v.duration_sec, score: v.score };
     return await sql.begin((tx) => saveVideo(tx, { video, model, result }));
   } catch (e) {
-    if (e instanceof QuotaError || e instanceof BusyError) await sql`update videos set status = 'queued' where id = ${v.id}`;
+    if (e instanceof QuotaError || e instanceof BusyError || e instanceof GoneError) await sql`update videos set status = 'queued' where id = ${v.id}`;
     else await sql`update videos set status = 'failed', attempts = attempts + 1, error = ${String(e.message).slice(0, 500)} where id = ${v.id}`;
     throw e;
   }
@@ -91,16 +90,16 @@ export async function checkVideo(sql, videoId, model, { autoApprove = false, ask
 }
 
 export async function analyze(sql, { limit = 20, until = Infinity, autoApprove = false, log = console.log } = {}) {
-  const alive = new Set(MODELS);
+  const MODELS = await liveModels(), alive = new Set(MODELS);
   const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
   const itemWarning = games.length ? createMatcher(games).itemWarning : null;
-  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [], busy: [], videos: [] };
+  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, models: MODELS, quota: [], busy: [], videos: [] };
   // 한도를 다 썼거나 붐비는 모델은 이번 실행에서 그만 쓴다. 영상은 대기에 남는다.
   const stop = (e, model) => {
-    if (!(e instanceof QuotaError || e instanceof BusyError)) return false;
+    if (!(e instanceof QuotaError || e instanceof BusyError || e instanceof GoneError)) return false;
     alive.delete(model);
-    (e instanceof QuotaError ? sum.quota : sum.busy).push(model);
-    log(`  ${e instanceof QuotaError ? e.message : `${model} 붐빔`}`);
+    (e instanceof BusyError ? sum.busy : sum.quota).push(model);
+    log(`  ${e instanceof BusyError ? `${model} 붐빔` : e.message}`);
     return true;
   };
   const check = async (id, usedModel) => {

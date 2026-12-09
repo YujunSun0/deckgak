@@ -1,7 +1,8 @@
 name: 매일 수집
 on:
   schedule:
-    # 한국 시간 04:47. GitHub가 예약을 빠뜨릴 때를 대비해 07:17, 10:37, 13:23에도 깨우고, 이미 끝났으면 바로 멈춘다.
+    # 한국 시간 04:47. GitHub가 예약을 빠뜨릴 때를 대비해 07:17, 10:37, 13:23에도 깨운다.
+    # 패치노트는 매번 확인하고, 영상 수집은 그날 끝났으면 건너뛴다.
     - cron: '47 19 * * *'
     - cron: '17 22 * * *'
     - cron: '37 1 * * *'
@@ -15,12 +16,57 @@ concurrency: daily
 permissions:
   contents: read
 jobs:
+  # 공식 패치노트, 일정, 게임 이름을 확인해서 바뀌었으면 data/를 고쳐 저장소에 올린다. 검사를 통과할 때만 올린다.
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: 패치노트 확인
+        run: node scripts/patch-watch.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 게임 정보를 공식 자료와 대조
+        id: verify
+        run: node scripts/verify.mjs
+        continue-on-error: true
+      - name: 이름이 바뀌었으면 라이엇 자료로 다시 받기
+        if: steps.verify.outcome == 'failure'
+        run: node scripts/build-terms.mjs && node scripts/verify.mjs
+      - run: npm test
+      - name: 바뀐 자료 올리기
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/notes.json data/patches.json data/terms.json data/ids.json data/info.json
+          if ! git diff --cached --quiet; then
+            git commit -m "자동: 공식 패치노트와 게임 정보 반영"
+          elif [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
+            # 저장소에 60일 동안 변화가 없으면 GitHub가 예약 실행을 끈다.
+            git commit --allow-empty -m "자동: 예약 실행 유지"
+          else
+            exit 0
+          fi
+          git pull --rebase origin main && git push origin HEAD:main
+
   daily:
+    needs: patch
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 300 # 공개 저장소라 시간 제한이 없다. 새벽에 길어도 5시간 안에 끝낸다.
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          ref: main # 방금 올린 패치 정보를 쓴다
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
@@ -45,6 +91,3 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }} # 개인 키를 받으면 등록한다. 없으면 모아둔 전적으로 계산만 한다.
-      - name: 게임 정보를 공식 자료와 대조
-        if: ${{ !cancelled() && steps.due.outputs.go == 'true' }}
-        run: node scripts/verify.mjs
