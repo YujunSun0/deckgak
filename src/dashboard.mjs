@@ -1,5 +1,6 @@
 // 관리자 대시보드에 보여줄 내용을 읽는다. 쓰기는 하지 않는다.
 import { nextVideos } from './queue.mjs';
+import { dayStart } from './due.mjs';
 import { currentPatch } from './patch.mjs';
 
 export const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && !Number.isNaN(Date.parse(d));
@@ -27,7 +28,7 @@ export async function loadDay(sql, day) {
 
 // 지금까지 쌓인 양과 앞으로 할 일
 export async function loadTotals(sql) {
-  const [videos, skips, sources, [site], [match], [pairs], history, queue] = await Promise.all([
+  const [videos, skips, sources, [site], [match], [pairs], history, queue, [last]] = await Promise.all([
     sql`select status, count(*)::int n, count(*) filter (where checked_at is null)::int unchecked from videos group by 1`,
     sql`select coalesce(skip_reason, '기타') reason, count(*)::int n from videos where status = 'skipped' group by 1 order by 2 desc`,
     sql`select status, count(*)::int n from deck_sources group by 1`,
@@ -41,6 +42,7 @@ export async function loadTotals(sql) {
         (select coalesce(sum((summary->'matches'->>'saved')::int), 0)::int from runs where job = 'riot' and (started_at at time zone 'Asia/Seoul')::date = g.day) games
       from generate_series((now() at time zone 'Asia/Seoul')::date - 13, (now() at time zone 'Asia/Seoul')::date, interval '1 day') g(day) order by 1`,
     nextVideos(sql, 1000),
+    sql`select max(started_at) at from runs where job = 'daily'`,
   ]);
   const of = (list, s) => list.find((x) => x.status === s)?.n ?? 0;
   return {
@@ -48,6 +50,9 @@ export async function loadTotals(sql) {
     found: videos.reduce((a, v) => a + v.n, 0), skipped: of(videos, 'skipped'), done: of(videos, 'done'), failed: of(videos, 'failed'),
     unchecked: videos.find((v) => v.status === 'done')?.unchecked ?? 0,
     sources: { pending: of(sources, 'pending'), approved: of(sources, 'approved'), rejected: of(sources, 'rejected') },
+    lastRun: last.at,
+    // 오전 9시가 지났는데 오늘 자동 수집이 없으면 알린다.
+    missed: Date.now() > +dayStart() + 5 * 3_600_000 && !(last.at >= dayStart()),
     waiting: queue.length,
     // 7일이 지나면 분석하지 않으므로 내일까지 못 하면 버려지는 영상
     expiring: queue.filter((v) => Date.now() - +v.published_at > 6 * 86_400_000).length,

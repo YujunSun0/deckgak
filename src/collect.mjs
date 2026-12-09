@@ -2,7 +2,7 @@
 import { createMatcher } from './boards.mjs';
 import { checkPrompt, checkSchema, claimsOf, decide } from './check.mjs';
 import { extractPrompt, extractSchema } from './extract.mjs';
-import { QuotaError, watch } from './gemini.mjs';
+import { BusyError, QuotaError, watch } from './gemini.mjs';
 import { currentPatch, patchAt } from './patch.mjs';
 import { nextVideos } from './queue.mjs';
 import { lock, refresh } from './review.mjs';
@@ -38,7 +38,7 @@ async function extract(sql, v, model) {
     const video = { id: v.id, title: v.title, channel: v.channel, channelId: v.channel_id, publishedAt: new Date(v.published_at).toISOString(), sec: v.duration_sec, score: v.score };
     return await sql.begin((tx) => saveVideo(tx, { video, model, result }));
   } catch (e) {
-    if (e instanceof QuotaError) await sql`update videos set status = 'queued' where id = ${v.id}`;
+    if (e instanceof QuotaError || e instanceof BusyError) await sql`update videos set status = 'queued' where id = ${v.id}`;
     else await sql`update videos set status = 'failed', attempts = attempts + 1, error = ${String(e.message).slice(0, 500)} where id = ${v.id}`;
     throw e;
   }
@@ -93,7 +93,15 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
   const alive = new Set(MODELS);
   const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
   const itemWarning = games.length ? createMatcher(games).itemWarning : null;
-  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [], videos: [] };
+  const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, quota: [], busy: [], videos: [] };
+  // 한도를 다 썼거나 붐비는 모델은 이번 실행에서 그만 쓴다. 영상은 대기에 남는다.
+  const stop = (e, model) => {
+    if (!(e instanceof QuotaError || e instanceof BusyError)) return false;
+    alive.delete(model);
+    (e instanceof QuotaError ? sum.quota : sum.busy).push(model);
+    log(`  ${e instanceof QuotaError ? e.message : `${model} 붐빔`}`);
+    return true;
+  };
   const check = async (id, usedModel) => {
     const model = MODELS.find((m) => m !== usedModel && alive.has(m));
     if (!model) return;
@@ -103,7 +111,7 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
       for (const k of Object.keys(c)) sum[k] += c[k];
       log(`  점검 ${id}: 통과 ${c.approve}, 일부 삭제 ${c.trim}, 보류 ${c.hold}`);
     } catch (e) {
-      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { sum.checkFailed++; log(`  점검 실패 ${id}: ${e.message}`); }
+      if (!stop(e, model)) { sum.checkFailed++; log(`  점검 실패 ${id}: ${e.message}`); }
     }
   };
   // 어제 점검하지 못한 영상부터
@@ -125,7 +133,7 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
       lines.forEach((l) => log(`  ${l}`));
       await check(v.id, model);
     } catch (e) {
-      if (e instanceof QuotaError) { alive.delete(model); sum.quota.push(model); log(`  ${e.message}`); } else { queue.shift(); sum.failed++; sum.videos.push({ id: v.id, model, error: String(e.message).slice(0, 200) }); log(`  실패: ${e.message}`); }
+      if (!stop(e, model)) { queue.shift(); sum.failed++; sum.videos.push({ id: v.id, model, error: String(e.message).slice(0, 200) }); log(`  실패: ${e.message}`); }
     }
   }
   return sum;

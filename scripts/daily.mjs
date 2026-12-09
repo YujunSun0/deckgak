@@ -6,7 +6,7 @@ import { analyze, findVideos, tidy } from '../src/collect.mjs';
 const i = process.argv.indexOf('--limit');
 const limit = i > 0 ? Number(process.argv[i + 1]) : 20;
 const until = Date.now() + Number(process.env.MAX_MINUTES ?? 150) * 60_000;
-const summary = {}, errors = [];
+const summary = { limit }, errors = [];
 const [run] = await sql`insert into runs (job) values ('daily') returning id`;
 // 한 단계가 실패해도 다음 단계는 계속한다.
 async function step(name, fn) {

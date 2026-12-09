@@ -2,6 +2,7 @@
 import https from 'node:https';
 
 export class QuotaError extends Error {}
+export class BusyError extends Error {} // 구글 서버가 붐빔. 영상 잘못이 아니다.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // fetch는 첫 응답을 5분까지만 기다려서, 혼잡할 때 끊기지 않도록 https를 쓴다.
@@ -25,7 +26,7 @@ export async function watch({ model, videoId, prompt, schema }) {
     response_format: { type: 'text', mime_type: 'application/json', schema },
   });
   for (let n = 1; ; n++) {
-    let msg, retry = true;
+    let msg, retry = true, busy = false;
     try {
       const { status, raw } = await post('https://generativelanguage.googleapis.com/v1beta/interactions', body);
       if (status === 200) {
@@ -35,6 +36,7 @@ export async function watch({ model, videoId, prompt, schema }) {
         msg = `응답 없음: ${j.status}`;
       } else {
         if (status === 429 && /per day|PerDay/i.test(raw)) throw new QuotaError(`${model} 하루 한도 도달`);
+        busy = status === 429 || status === 503;
         retry = [429, 500, 503].includes(status);
         msg = `${status} ${raw.replace(/\s+/g, ' ').slice(0, 300)}`;
       }
@@ -43,7 +45,7 @@ export async function watch({ model, videoId, prompt, schema }) {
       msg = e.message;
     }
     // 실패한 요청도 하루 한도에 들어가는 것으로 보여 재시도는 2번까지만 한다.
-    if (n >= 3 || !retry) throw new Error(msg);
+    if (n >= 3 || !retry) throw new (busy ? BusyError : Error)(msg);
     console.log(`  ${videoId} ${model} 재시도 ${n}: ${msg.slice(0, 120)}`);
     await sleep(60_000 * n);
   }
