@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,6 +39,10 @@ jobs:
         run: node scripts/patch-watch.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: 게임 파일 자료 확인 (스킬 설명, 다음 시즌)
+        id: cdragon
+        run: node scripts/cdragon-watch.mjs
+        continue-on-error: true # 이 단계가 실패해도 패치노트는 올린다
       - name: 게임 정보를 공식 자료와 대조
         id: verify
         run: node scripts/verify.mjs
@@ -52,7 +57,8 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/notes.json data/patches.json data/terms.json data/ids.json data/info.json
+          git add data/notes.json data/patches.json data/terms.json data/ids.json data/info.json data/details.json
+          [ -f data/next-season.json ] && git add data/next-season.json
           if ! git diff --cached --quiet; then
             git commit -m "자동: 공식 패치노트와 게임 정보 반영"
           elif [ "$HEARTBEAT" = true ] || [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
@@ -62,6 +68,19 @@ jobs:
             exit 0
           fi
           git pull --rebase origin main && git push origin HEAD:main
+      - name: 다음 시즌이 시험 서버에 나오면 알리기
+        if: ${{ steps.cdragon.outputs.next != '' && !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ steps.cdragon.outputs.next }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh label create season --color 5319E7 --description '새 시즌 준비' --force
+          if [ -z "$(gh issue list --label season --state open --json number --jq '.[0].number // empty')" ]; then
+            gh issue create --label season --title "${NEXT}시즌이 시험 서버에 나왔어요" --body "@$OWNER ${NEXT}시즌 챔피언과 시너지가 시험 서버(PBE) 자료에 올라왔어요. 목록은 data/next-season.json에 저장했어요.
+
+          정식 출시는 보통 2~3주 뒤예요. Claude에게 '${NEXT}시즌 준비 시작'이라고 말하면 출시 날 바꿀 자료를 만들어요."
+          fi
 
   daily:
     needs: patch
