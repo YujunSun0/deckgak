@@ -5,8 +5,11 @@ import postgres from 'postgres';
 const g = globalThis as unknown as { deckgakSql?: ReturnType<typeof postgres> };
 export function db() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL이 없습니다.');
-  // 세션 풀러는 모두 합쳐 15개까지만 붙는다. Vercel은 서버가 여러 대 뜨므로 한 대에 1개만 쓰고 5초 쉬면 돌려준다.
-  // 6543(트랜잭션 풀러)은 한 연결에 쿼리를 겹쳐 보내면 멈춰서 쓰지 않는다.
-  const vercel = !!process.env.VERCEL;
-  return (g.deckgakSql ??= postgres(process.env.DATABASE_URL, { ssl: 'require', max: vercel ? 1 : 5, connect_timeout: 15, idle_timeout: vercel ? 5 : 60 }));
+  // Vercel은 서버가 여러 대 떠서 6543(트랜잭션 풀러)으로 붙는다. 세션 풀러(5432)는 모두 합쳐 15개까지라 금방 찬다.
+  // 트랜잭션 풀러는 미리 준비한 쿼리를 못 쓰고, 한 연결에 쿼리를 겹쳐 보내면 멈추므로 둘 다 끈다.
+  const pooled = new URL(process.env.DATABASE_URL).port === '6543';
+  return (g.deckgakSql ??= postgres(process.env.DATABASE_URL, {
+    ssl: 'require', max: pooled ? 3 : 5, connect_timeout: 15, idle_timeout: pooled ? 5 : 60,
+    ...(pooled && { prepare: false, max_pipeline: 1 }),
+  }));
 }
