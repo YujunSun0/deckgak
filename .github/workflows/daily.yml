@@ -12,6 +12,10 @@ on:
       limit:
         description: 분석할 영상 수
         default: '100'
+      heartbeat:
+        description: 자료가 그대로여도 빈 기록을 올려 올리기 단계를 시험
+        type: boolean
+        default: false
 concurrency: daily
 permissions:
   contents: read
@@ -43,13 +47,15 @@ jobs:
         run: node scripts/build-terms.mjs && node scripts/verify.mjs
       - run: npm test
       - name: 바뀐 자료 올리기
+        env:
+          HEARTBEAT: ${{ inputs.heartbeat }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/notes.json data/patches.json data/terms.json data/ids.json data/info.json
           if ! git diff --cached --quiet; then
             git commit -m "자동: 공식 패치노트와 게임 정보 반영"
-          elif [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
+          elif [ "$HEARTBEAT" = true ] || [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $(( 45 * 86400 )) ]; then
             # 저장소에 60일 동안 변화가 없으면 GitHub가 예약 실행을 끈다.
             git commit --allow-empty -m "자동: 예약 실행 유지"
           else
