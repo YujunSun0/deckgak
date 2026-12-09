@@ -87,7 +87,7 @@ jobs:
         env:
           LIMIT: ${{ inputs.limit || '100' }}
           MAX_MINUTES: '240'
-          AUTO_APPROVE: 'false' # 사용자가 새 영상 결과 20개를 채점한 뒤에만 true로 바꾼다
+          AUTO_APPROVE: 'true' # 점검에서 보류가 아닌 덱은 바로 승인한다. 사용자가 2026-12-09 켬
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
