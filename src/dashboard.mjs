@@ -56,6 +56,6 @@ export async function loadTotals(sql) {
     waiting: queue.length,
     // 7일이 지나면 분석하지 않으므로 내일까지 못 하면 버려지는 영상
     expiring: queue.filter((v) => Date.now() - +v.published_at > 6 * 86_400_000).length,
-    next: queue.slice(0, 10).map((v) => ({ id: v.id, title: v.title, channel: v.channel, score: v.score, published_at: v.published_at, duration_sec: v.duration_sec })),
+    next: queue.slice(0, 10).map((v) => ({ views: v.views, subs: v.subs, id: v.id, title: v.title, channel: v.channel, score: v.score, published_at: v.published_at, duration_sec: v.duration_sec })),
   };
 }

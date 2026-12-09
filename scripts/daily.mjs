@@ -4,7 +4,7 @@ import { sql } from '../src/db.mjs';
 import { analyze, findVideos, tidy } from '../src/collect.mjs';
 
 const i = process.argv.indexOf('--limit');
-const limit = i > 0 ? Number(process.argv[i + 1]) : 20;
+const limit = i > 0 ? Number(process.argv[i + 1]) : 100;
 const until = Date.now() + Number(process.env.MAX_MINUTES ?? 150) * 60_000;
 const summary = { limit }, errors = [];
 const [run] = await sql`insert into runs (job) values ('daily') returning id`;

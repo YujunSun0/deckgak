@@ -25,7 +25,8 @@ export function skipReason(v, now = Date.now()) {
   const sec = seconds(v.contentDetails.duration);
   if (now - Date.parse(v.snippet.publishedAt) > 7 * DAY) return '7일 초과';
   if (v.liveStreamingDetails || v.snippet.liveBroadcastContent !== 'none') return '생방송/다시보기';
-  if (sec < 30) return '30초 미만';
+  // 1분 안 되는 쇼츠는 덱 설명 없이 장면만 보여주는 경우가 많다.
+  if (sec < 60) return '1분 미만';
   if (sec > 2400) return '40분 초과';
   if (!/[가-힣]/.test(v.snippet.title)) return '한국어 제목 아님';
   if (!/롤체|롤토체스|TFT|전략적\s?팀\s?전투/i.test(`${v.snippet.title} ${v.snippet.tags?.join(' ') ?? ''} ${v.snippet.description}`)) return '롤체 아님';
@@ -46,7 +47,18 @@ export function score(v, registered, now = Date.now()) {
 export async function details(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i += 50) {
-    out.push(...(await yt('videos', { part: 'snippet,contentDetails,liveStreamingDetails,status', id: ids.slice(i, i + 50).join(','), maxResults: '50' })).items);
+    out.push(...(await yt('videos', { part: 'snippet,contentDetails,liveStreamingDetails,status,statistics', id: ids.slice(i, i + 50).join(','), maxResults: '50' })).items);
+  }
+  return out;
+}
+
+// 구독자 수. 숨긴 채널은 null
+export async function subscribers(ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    for (const c of (await yt('channels', { part: 'statistics', id: ids.slice(i, i + 50).join(','), maxResults: '50' })).items ?? []) {
+      out.set(c.id, c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount));
+    }
   }
   return out;
 }

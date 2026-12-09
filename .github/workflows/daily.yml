@@ -10,14 +10,14 @@ on:
     inputs:
       limit:
         description: 분석할 영상 수
-        default: '20'
+        default: '100'
 concurrency: daily
 permissions:
   contents: read
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 60 # 비공개 저장소 무료 한도(월 2,000분) 안에서 쓴다
+    timeout-minutes: 300 # 공개 저장소라 시간 제한이 없다. 새벽에 길어도 5시간 안에 끝낸다.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,8 +33,8 @@ jobs:
       - run: node scripts/daily.mjs --limit "$LIMIT"
         if: steps.due.outputs.go == 'true'
         env:
-          LIMIT: ${{ inputs.limit || '20' }}
-          MAX_MINUTES: '30'
+          LIMIT: ${{ inputs.limit || '100' }}
+          MAX_MINUTES: '240'
           AUTO_APPROVE: 'false' # 사용자가 새 영상 결과 20개를 채점한 뒤에만 true로 바꾼다
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

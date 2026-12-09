@@ -111,7 +111,7 @@ function flow() {
   const t = D.totals;
   const steps = [
     ['1. 찾기', `${t.found}개`, '매일 새벽 4시 47분, 유튜브에서 "롤체" 같은 말로 최근 7일 영상을 찾아요.'],
-    ['2. 거르기', `${t.skipped}개 제외`, `너무 짧거나 긴 영상, 생방송, 덱 이야기가 없는 영상을 빼요. ${t.waiting}개가 분석을 기다려요.`],
+    ['2. 거르기', `${t.skipped}개 제외`, `너무 짧거나 긴 영상, 생방송, 덱 이야기가 없는 영상, 조회수가 낮거나 작은 채널 영상을 빼요. ${t.waiting}개가 분석을 기다려요.`],
     ['3. AI 분석', `${t.done}개 완료`, 'Gemini가 영상을 보고 덱, 가는 조건, 포기 조건, 아이템, 배치를 뽑아요. 다른 모델이 다시 맞는지 점검해요.'],
     ['4. 검수', `${t.sources.approved}개 승인`, `직접 승인해야 사이트에 나와요. 대기 ${t.sources.pending}개, 거절 ${t.sources.rejected}개예요.`],
     ['5. 사이트', `덱 ${t.site.decks}개`, `라이엇 전적 ${t.match.n.toLocaleString()}판(${t.patch})에서 찾은 덱에 영상 내용을 붙여요. 지금 ${t.site.explained}개 덱에 공략이 있어요.`],
@@ -198,10 +198,10 @@ function runs() {
 function lists() {
   const t = D.totals, ST = { queued: '분석 대기', processing: '분석 중', done: '분석함', failed: '분석 실패' };
   return section('영상 목록', null,
-    el('details', { className: 'card' }, el('summary', {}, `다음에 분석할 영상 (${t.waiting}개 중 앞의 ${t.next.length}개)`), table(['점수', '제목', '채널', '올라온 때'], t.next.map((v) => [String(v.score ?? ''), link(v.id, v.title), v.channel, when(v.published_at)]))),
+    el('details', { className: 'card' }, el('summary', {}, `다음에 분석할 영상 (${t.waiting}개 중 앞의 ${t.next.length}개)`), table(['조회수', '제목', '채널', '올라온 때'], t.next.map((v) => [(v.views ?? 0).toLocaleString(), link(v.id, v.title), v.channel, when(v.published_at)]))),
     el('details', { className: 'card' }, el('summary', {}, `${label(D.day)}에 찾은 영상 ${D.found.length}개와 처리 결과`), D.found.length ? table(['점수', '제목', '채널', '결과'], D.found.map((v) => [String(v.score ?? ''), link(v.id, v.title), v.channel, v.status === 'skipped' ? `제외: ${v.skip_reason}` : ST[v.status] + (v.error ? ` (${v.error})` : '')])) : null),
     el('details', { className: 'card' }, el('summary', {}, `제외한 이유별 영상 수 (전체 ${t.skipped}개)`), table(['이유', '영상 수'], t.skips.map((x) => [x.reason, `${x.n}개`]))),
-    sub('점수: 등록한 채널 3점, 제목이나 설명에 "각, 템, 상징, 리롤"이 있으면 2점, 제목에 덱이나 챔피언 이름이 있으면 2점, 하루 안에 올라왔으면 2점(3일 안은 1점). 4점부터 분석해요.'));
+    sub('거르는 기준: 제목과 길이로 덱 영상인지 보고 점수 4점부터 남겨요. 그중 구독자 1,000명 이상 채널의 조회수 2,000회 이상인 영상만, 하루에 많이 본 순서로 분석해요. 올라온 지 이틀이 안 됐으면 조회수가 쌓일 때까지 기다려요. 등록한 채널은 조건 없이 분석해요.'));
 }
 
 function charts() {

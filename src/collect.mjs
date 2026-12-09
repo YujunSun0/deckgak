@@ -4,10 +4,10 @@ import { checkPrompt, checkSchema, claimsOf, decide } from './check.mjs';
 import { extractPrompt, extractSchema } from './extract.mjs';
 import { BusyError, QuotaError, watch } from './gemini.mjs';
 import { currentPatch, patchAt } from './patch.mjs';
-import { nextVideos } from './queue.mjs';
+import { nextVideos, popularity } from './queue.mjs';
 import { lock, refresh } from './review.mjs';
 import { insertConditions, saveVideo, warningsOf } from './save.mjs';
-import { details, findIds, score, seconds, skipReason } from './youtube.mjs';
+import { details, findIds, subscribers, score, seconds, skipReason } from './youtube.mjs';
 
 export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash']; // 무료 한도가 모델마다 따로 있다
 const DAY = 86_400_000;
@@ -23,11 +23,12 @@ export async function findVideos(sql) {
     const points = score(v, registered.has(channelId));
     const skip = blocked.has(channelId) ? '차단한 채널' : skipReason(v) ?? (points < PASS ? '점수 미달' : null);
     await sql`insert into channels (id, name) values (${channelId}, ${channelTitle}) on conflict (id) do update set name = excluded.name`;
-    const [row] = await sql`insert into videos (id, channel_id, title, published_at, duration_sec, patch, score, status, skip_reason)
-      values (${v.id}, ${channelId}, ${title}, ${publishedAt}, ${seconds(v.contentDetails.duration)}, ${patchAt(publishedAt)}, ${points}, ${skip ? 'skipped' : 'queued'}, ${skip})
+    const [row] = await sql`insert into videos (id, channel_id, title, published_at, duration_sec, patch, score, status, skip_reason, views)
+      values (${v.id}, ${channelId}, ${title}, ${publishedAt}, ${seconds(v.contentDetails.duration)}, ${patchAt(publishedAt)}, ${points}, ${skip ? 'skipped' : 'queued'}, ${skip}, ${Number(v.statistics?.viewCount ?? 0)})
       on conflict (id) do nothing returning status`;
     if (row) count[row.status]++;
   }
+  count.low = await sortOut(sql);
   return count;
 }
 
@@ -139,6 +140,21 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
   return sum;
 }
 
+// 구독자 수를 새로 받고, 조회수가 모자란 대기 영상을 뺀다.
+export async function sortOut(sql) {
+  const waiting = await sql`select v.id, v.views, v.published_at, v.channel_id, c.status = 'registered' registered from videos v join channels c on c.id = v.channel_id where v.status = 'queued'`;
+  const subs = await subscribers([...new Set(waiting.map((v) => v.channel_id))]);
+  for (const [id, n] of subs) await sql`update channels set subs = ${n} where id = ${id}`;
+  let low = 0;
+  for (const v of waiting) {
+    const why = popularity({ ...v, subs: subs.get(v.channel_id) });
+    if (why === 'ok' || why === 'wait') continue;
+    await sql`update videos set status = 'skipped', skip_reason = ${why} where id = ${v.id} and status = 'queued'`;
+    low++;
+  }
+  return low;
+}
+
 // 지워진 영상 정리, 유튜브 데이터 갱신, 7일 지난 덱 만료
 export async function tidy(sql) {
   const live = await sql`select id from videos where status <> 'skipped'`;
@@ -146,7 +162,7 @@ export async function tidy(sql) {
   const gone = live.map((r) => r.id).filter((id) => !found.has(id));
   // 유튜브 오류로 한꺼번에 빠진 것일 수 있으면 아무것도 바꾸지 않는다.
   const trust = gone.length <= Math.max(3, live.length * 0.2);
-  for (const [id, v] of found) await sql`update videos set title = ${v.snippet.title}, fetched_at = now() where id = ${id}`;
+  for (const [id, v] of found) await sql`update videos set title = ${v.snippet.title}, views = ${Number(v.statistics?.viewCount ?? 0)}, fetched_at = now() where id = ${id}`;
   if (trust) for (const id of gone) {
     await sql.begin(async (tx) => {
       await lock(tx);
