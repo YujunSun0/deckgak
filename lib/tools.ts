@@ -10,7 +10,7 @@ export type Traits = Record<string, { icon?: string; styles: [number, string][];
 export type ToolItem = { name: string; icon: string; kind: 'normal' | 'emblem' | 'etc' };
 export type ToolDeck = { id: string; name: string; tier: string | null; cells: { name: string; row: number; col: number; star: number; items: string[] }[] };
 
-export const champs = (): Champ[] => [...info.champions].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)).map((c) => {
+export const champs = (): Champ[] => [...info.champions].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko')).map((c) => {
   const d = details.champions[c.name]?.[0];
   return { name: c.name, cost: c.cost, icon: iconOf('unit', c.name) ?? '', traits: d?.traits ?? [], range: d?.range ?? 1, locked: !!d?.unlock };
 });
@@ -21,7 +21,7 @@ export const items = (): ToolItem[] => {
   const parts = new Set((Object.values(recipes) as string[][]).flat());
   return info.items.filter((i) => !parts.has(i.name) && !/복제기|제거기|재조합기|상자|퀘스트|칩$|가방$|셀러리|앙코르|주술$|믹스$|업그레이드|재활용/.test(i.name))
     .map((i): ToolItem => ({ name: i.name, icon: iconOf('item', i.name) ?? '', kind: /상징$/.test(i.name) ? 'emblem' : i.name in recipes ? 'normal' : 'etc' }))
-    .sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name));
+    .sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name, 'ko'));
 };
 export const toolDecks = async (): Promise<ToolDeck[]> => (await allDecks()).filter((d) => d.meta && d.final?.levels.length).sort(byTier).map((d) => {
   const level = mainLevel(d)!.level, board = boardsOf(d).find((b) => b.level === level)!;

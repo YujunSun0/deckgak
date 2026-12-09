@@ -32,8 +32,8 @@ export function finderData(all: Deck[]) {
   return {
     decks, recipes, patch: patchNow(),
     terms: { champions: [...new Set(terms.champions.flatMap((c) => [c.name, c.label]))].map((name) => ({ name })), items: terms.items },
-    parts: parts.map(icon), made: Object.keys(recipes).sort((a, b) => a.localeCompare(b)).map(icon),
-    champions: [...info.champions].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)).map((c) => ({ name: c.name, cost: c.cost, icon: iconOf('unit', c.name) ?? '' })),
+    parts: parts.map(icon), made: Object.keys(recipes).sort((a, b) => a.localeCompare(b, 'ko')).map(icon),
+    champions: [...info.champions].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko')).map((c) => ({ name: c.name, cost: c.cost, icon: iconOf('unit', c.name) ?? '' })),
     generic: [...new Set(terms.champions.filter((c) => c.name !== c.label).map((c) => c.name))].map((name) => ({ name, cost: costOf(name), icon: iconOf('unit', name) ?? '' })),
   };
 }

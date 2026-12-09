@@ -5,7 +5,7 @@ import { info } from '@/lib/info';
 
 export const metadata = { title: '해금 조건' };
 export default function Page() {
-  const list = info.champions.map((c) => ({ ...c, unlock: details.champions[c.name]?.[0].unlock })).filter((c) => c.unlock).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+  const list = info.champions.map((c) => ({ ...c, unlock: details.champions[c.name]?.[0].unlock })).filter((c) => c.unlock).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko'));
   return (
     <>
       <h1>해금 조건 <small>{list.length}명</small></h1>

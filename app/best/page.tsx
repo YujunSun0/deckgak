@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const games = (n: string) => sets.get(n)?.[0]?.games ?? 0;
   const champs = info.champions.filter((x) => !cost || x.cost === cost);
   // 3신기가 적게 쓰인 챔피언은 하나씩 많이 드는 아이템을 대신 보여준다.
-  const few = champs.filter((x) => games(x.name) < MIN && tops.get(x.name)?.length).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
+  const few = champs.filter((x) => games(x.name) < MIN && tops.get(x.name)?.length).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko'));
   return (
     <>
       <h1>챔피언 3신기</h1>
