@@ -1,11 +1,12 @@
 // 무엇을 먼저 분석할지 고른다.
 const HOUR = 3_600_000;
-export const MIN_SUBS = 1000, MIN_VIEWS = 2000, WAIT_HOURS = 48;
+export const MIN_SUBS = 1000, MIN_VIEWS = 2000, HIT_VIEWS = 10000, WAIT_HOURS = 48;
 
-// 등록 채널은 늘 분석한다. 나머지는 구독자 1,000명, 조회수 2,000회 이상만.
+// 등록 채널은 늘 분석한다. 나머지는 구독자 1,000명, 조회수 2,000회 이상만. 작은 채널도 1만 회가 넘으면 분석한다.
 // 올라온 지 이틀이 안 된 영상은 조회수가 아직 덜 쌓였을 수 있어 기다린다.
 export function popularity(v, now = Date.now()) {
   if (v.registered) return 'ok';
+  if ((v.views ?? 0) >= HIT_VIEWS) return 'ok';
   if (v.subs !== null && v.subs !== undefined && v.subs < MIN_SUBS) return '작은 채널';
   if ((v.views ?? 0) >= MIN_VIEWS) return 'ok';
   return now - +new Date(v.published_at) < WAIT_HOURS * HOUR ? 'wait' : '조회수 부족';
