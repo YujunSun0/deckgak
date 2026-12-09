@@ -18,3 +18,4 @@ data/eval/*/
 
 next-env.d.ts
 *.tsbuildinfo
+.vercel
