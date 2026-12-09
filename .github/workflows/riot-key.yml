@@ -1,0 +1,45 @@
+name: 라이엇 키 확인
+# 키가 만료되면 이슈를 열어 저장소 주인에게 메일로 알린다. 새 키가 확인되면 이슈를 닫는다.
+on:
+  schedule:
+    - cron: '7 */3 * * *' # 3시간마다
+  workflow_dispatch:
+concurrency: riot-key
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: key
+        run: node scripts/riot-key.mjs --check
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+      - name: 알림 열기 또는 닫기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ steps.key.outputs.ok }}
+          REASON: ${{ steps.key.outputs.reason }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          open=$(gh issue list --label riot-key --state open --json number --jq '.[0].number // empty')
+          if [ "$OK" = false ] && [ -z "$open" ]; then
+            gh label create riot-key --color D93F0B --description '라이엇 키 만료 알림' --force
+            gh issue create --label riot-key --title "라이엇 키를 새로 등록해 주세요 ($REASON)" --body "@$OWNER 라이엇 키가 동작하지 않아요: $REASON
+
+          키가 없으면 매일 실행이 새 전적과 티어를 받지 못하고, 모아둔 전적으로 계산만 해요.
+
+          1. https://developer.riotgames.com 에 로그인해서 개발 키를 다시 발급(Regenerate)
+          2. PC의 덱각 폴더 .env 파일에서 RIOT_API_KEY 값을 새 키로 바꾸기
+          3. 덱각 폴더에서 npm run riot-key 실행
+
+          새 키가 확인되면 이 알림은 자동으로 닫혀요. 개인 키 승인을 받으면 같은 방법으로 한 번만 등록하면 돼요."
+          elif [ "$OK" = true ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "새 키가 확인돼서 닫아요."
+          fi
