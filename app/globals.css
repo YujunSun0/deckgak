@@ -512,7 +512,7 @@ html.locked { overflow: hidden }
 .build-acts { display: flex; gap: 6px; margin-left: auto }
 .build-acts button { padding: 7px 12px; font-size: .9rem }
 button:disabled { opacity: .4; cursor: default }
-.build .place-traits { max-height: 440px; overflow-y: auto }
+.build .place-traits { max-height: 440px; overflow-y: auto; overflow-x: hidden }
 .place-traits .off { color: var(--sub) }
 .place-traits .off b { color: inherit }
 .place-traits .off .trait-hex { --r: #55618a }
@@ -566,6 +566,7 @@ button.cell:focus-visible { outline-offset: -4px }
   .build-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 14px; align-items: start }
   .build-wrap .place { grid-template-columns: 150px minmax(0, 1fr); gap: 12px }
   .build-wrap .place-traits li { gap: 6px; font-size: .85rem; letter-spacing: -.03em; white-space: nowrap }
+  .build-wrap .place-traits li.sub { white-space: normal; letter-spacing: 0 }
   .build-wrap .pick-scroll.tall { max-height: 470px }
 }
 
