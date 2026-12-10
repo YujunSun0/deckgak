@@ -52,7 +52,8 @@ function Panel({ id, data: d, shut }: { id: string; data: PanelData; shut: () =>
       {d.stat && <p className="fold-stat">4등 이내 <b>{pct(d.stat.top4)}</b> 1등 <b>{pct(d.stat.win)}</b> 표본 <b>{d.stat.games.toLocaleString()}판</b></p>}
       {d.levels.length > 0 && <HexBoard levels={d.levels} start={d.start} />}
       {d.carousel.length > 0 && <Carousel list={d.carousel} />}
-      {d.levels.length > 0 && <p className="sub">자리는 사거리와 역할에 맞춘 기본 위치예요.</p>}
+      {d.levels.length > 0 && <p className="sub">자리는 사거리와 역할에 맞춘 기본 위치예요.{d.tips.length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>}
+      {d.levels.length > 0 && <PlaceTips tips={d.tips} />}
       {d.video ? (
         <div className="two">
           <section className="go"><h3>이러면 간다</h3>{d.go.length ? <ul className="plain">{d.go.map((r, i) => <li key={i}>{r.text}{r.names.length > 0 && <div className="conds">{r.names.map((n) => <span key={n.name} className="named" data-tip={n.kind ? `${n.kind}:${n.name}` : undefined}>{n.icon && <img src={n.icon} alt="" className="icon" width={24} height={24} />}{n.name}</span>)}</div>}</li>)}</ul> : <p className="sub">아직 정보가 없어요.</p>}</section>
@@ -89,4 +90,10 @@ export function DeckSearch({ rows, late, lateText, rest }: { rows: Row[]; late: 
       </div>
     </>
   );
+}
+
+// 영상에서 나온 자리 말. 규칙 배치에도 반영돼 있다(src/place-tips.mjs).
+export function PlaceTips({ tips }: { tips: string[] }) {
+  if (!tips.length) return null;
+  return <div className="place-tips"><h3>영상 배치 팁</h3><ul className="plain">{tips.map((t) => <li key={t}>{t}</li>)}</ul></div>;
 }

@@ -17,3 +17,11 @@ test('기물이 한쪽에 몰려도 자리가 겹치거나 빠지지 않는다',
     assert.ok(out.every((c) => c.col >= 0 && c.col <= 6 && c.row >= 0 && c.row <= 3));
   }
 });
+
+test('영상 자리 말: 앞줄 탱커 하나, 구석 고정', () => {
+  const list = [u('탱', 1, 'APTank', 3), u('탱2', 1, 'ADTank'), u('근딜', 1, 'ADFighter'), u('알리스타', 1, 'APTank')];
+  const one = place(list, { oneTank: true, corner: [] });
+  assert.deepEqual(one.filter((c) => c.row === 0).map((c) => c.name), ['탱']);
+  const at = place(list, { oneTank: false, corner: ['알리스타'] }).find((c) => c.name === '알리스타')!;
+  assert.deepEqual([at.row, at.col], [0, 0]);
+});

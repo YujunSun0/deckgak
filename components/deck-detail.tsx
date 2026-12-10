@@ -3,7 +3,8 @@ import { HexBoard } from '@/components/hex-board';
 import { Badges, Icon, Named, Tier, Units } from '@/components/ui';
 import { DeckFlow } from '@/components/deck-flow';
 import { Carousel } from '@/components/carousel';
-import { boardsOf, carouselOf } from '@/lib/panel';
+import { boardsOf, carouselOf, tipsOf } from '@/lib/panel';
+import { PlaceTips } from '@/components/fold';
 import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
 
 // 여러 영상의 항목을 한데 모은다. 어느 영상에서 나왔는지는 맨 아래 출처에만 적는다.
@@ -52,7 +53,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
         {d.final ? (
           <>
             <HexBoard start={mainLevel(d)!.level} levels={boardsOf(d)} />
-            <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. 자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요. 상대에 맞게 옮겨 주세요.</p>
+            <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. 자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요. 상대에 맞게 옮겨 주세요.{tipsOf(d).length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>
+            <PlaceTips tips={tipsOf(d)} />
           </>
         ) : <p className="sub">배치 확인 중 (전적 부족)</p>}
         {d.items.length > 0 && <Carousel list={carouselOf(d)} />}
