@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Champ, ToolDeck, ToolItem, Traits } from '@/lib/tools';
 import { countTraits, traitList } from '@/src/synergy.mjs';
 import { ChampPicker, shortName } from './champ-picker';
+import { INSTRUMENT, instrumentCount } from '@/src/pieces.mjs';
 
 type Unit = { name: string; row: number; col: number; star: number; items: string[] };
 type Props = { champs: Champ[]; traits: Traits; items: ToolItem[]; decks: ToolDeck[]; start: ToolDeck | null };
@@ -27,7 +28,7 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
       const out: Unit[] = [];
       for (const part of text.split('|')) {
         const [name, r, c, s, its] = part.split('~'), row = Number(r), col = Number(c);
-        if (!by.has(name) || ![0, 1, 2, 3].includes(row) || ![0, 1, 2, 3, 4, 5, 6].includes(col) || at(out, row, col) >= 0) continue;
+        if ((!by.has(name) && name !== INSTRUMENT) || ![0, 1, 2, 3].includes(row) || ![0, 1, 2, 3, 4, 5, 6].includes(col) || at(out, row, col) >= 0) continue;
         out.push({ name, row, col, star: [1, 2, 3].includes(Number(s)) ? Number(s) : 2, items: (its ?? '').split('+').filter((i) => itemBy.has(i)).slice(0, 3) });
       }
       return out;
@@ -59,8 +60,15 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
     const there = at(board, row, col), from = board[i];
     change(board.map((u, k) => (k === i ? { ...u, row, col } : k === there ? { ...u, row: from.row, col: from.col } : u)));
   };
+  // 비치 팝 악기: 빈칸 중 뒷줄부터 놓고, 옮기기와 빼기는 챔피언과 같다.
+  const addTool = () => {
+    const spot = [3, 2, 1, 0].flatMap((r) => COLS.map((c) => [r, c])).find(([r, c]) => at(board, r, c) < 0);
+    if (!spot) return setNote('빈자리가 없어요.');
+    change([...board, { name: INSTRUMENT, row: spot[0], col: spot[1], star: 1, items: [] }]);
+  };
   const remove = (i: number) => change(board.filter((_, k) => k !== i));
   const equip = (i: number, name: string) => {
+    if (board[i].name === INSTRUMENT) return setNote('악기에는 아이템을 넣을 수 없어요.');
     if (board[i].items.length >= 3) return setNote('아이템은 3개까지 들 수 있어요.');
     edit(i, (u) => ({ ...u, items: [...u.items, name] }));
   };
@@ -84,14 +92,16 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
 
   const lines = traitList(countTraits(board.map((u) => ({ name: u.name, star: u.star, traits: by.get(u.name)?.traits ?? [], emblems: u.items.map((i) => i.replace(/ 상징$/, '')).filter((t) => traits[t]) }))), traits) as Line[];
   const gold = board.reduce((a, u) => a + (by.get(u.name)?.cost ?? 0) * 3 ** (u.star - 1), 0);
-  const now = sel === null ? null : board[sel];
+  const now = sel === null ? null : board[sel], tool = now?.name === INSTRUMENT;
+  const tools = board.filter((u) => u.name === INSTRUMENT).length, toolMax = instrumentCount(traits['비치 팝']?.steps, lines.find((t) => t.name === '비치 팝')?.count ?? 0);
   return (
     <>
       <div className="build-bar">
         <select aria-label="덱 불러오기" value="" onChange={(e) => { const d = decks.find((x) => x.id === e.target.value); if (d) change(d.cells); }}><option value="">덱 불러오기</option>{decks.map((d) => <option key={d.id} value={d.id}>{d.tier ? `${d.tier} ` : ''}{d.name}</option>)}</select>
-        <span className="sub">{board.length}명 · {gold}골드</span>
+        <span className="sub">{board.length - tools}명 · {gold}골드</span>
         <span className="build-acts">
           <button type="button" disabled={!past.length} onClick={() => { setBoard(past[past.length - 1]); setPast(past.slice(0, -1)); setSel(null); }}>되돌리기</button>
+          {toolMax > 0 && <button type="button" disabled={tools >= toolMax} onClick={addTool} title="비치 팝 악기는 옆 칸의 아군을 강화해요">악기 놓기 {tools}/{toolMax}</button>}
           <button type="button" disabled={!board.length} onClick={() => change([])}>모두 지우기</button>
           <button type="button" className="primary" disabled={!board.length} onClick={share}>링크 복사</button>
         </span>
@@ -104,14 +114,14 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
           <p className="place-side">상대 쪽</p>
           {[0, 1, 2, 3].map((row) => (
             <div key={row} className="hex-row">{[0, 1, 2, 3, 4, 5, 6].map((col) => {
-              const i = at(board, row, col), u = i >= 0 ? board[i] : null, c = u && by.get(u.name);
+              const i = at(board, row, col), u = i >= 0 ? board[i] : null, c = u && by.get(u.name), isTool = u?.name === INSTRUMENT;
               return (
-                <button type="button" key={col} className={`cell${c ? ` dot${c.cost}` : ''}${u && i === sel ? ' sel' : ''}${sel !== null && !u ? ' can' : ''}`} aria-label={u ? `${u.name} ${u.star}성, ${row + 1}줄 ${col + 1}칸` : `빈칸, ${row + 1}줄 ${col + 1}칸`} aria-pressed={u ? i === sel : undefined}
+                <button type="button" key={col} className={`cell${c ? ` dot${c.cost}` : isTool ? ' piece' : ''}${u && i === sel ? ' sel' : ''}${sel !== null && !u ? ' can' : ''}`} aria-label={isTool ? `비치 팝 악기, ${row + 1}줄 ${col + 1}칸` : u ? `${u.name} ${u.star}성, ${row + 1}줄 ${col + 1}칸` : `빈칸, ${row + 1}줄 ${col + 1}칸`} aria-pressed={u ? i === sel : undefined}
                   onClick={() => click(row, col)} onContextMenu={(e) => { if (u) { e.preventDefault(); remove(i); } }}
                   draggable={!!u} onDragStart={(e) => e.dataTransfer.setData('text/plain', `unit:${i}`)} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer.getData('text/plain'), row, col); }}>
-                  <span className="cell-hex">{c && <img src={c.icon} alt="" draggable={false} />}</span>
-                  {u && <span className={`cell-star star${u.star}`}>{'★'.repeat(u.star)}</span>}
-                  {u && <span className="cell-low"><span className="cell-name">{shortName(u.name)}</span>{u.items.length > 0 && <span className="cell-items">{u.items.map((x, k) => <img key={k} src={itemBy.get(x)?.icon} alt="" draggable={false} />)}</span>}</span>}
+                  <span className="cell-hex">{c ? <img src={c.icon} alt="" draggable={false} /> : isTool && traits['비치 팝']?.icon && <img src={traits['비치 팝'].icon} alt="" draggable={false} />}</span>
+                  {u && !isTool && <span className={`cell-star star${u.star}`}>{'★'.repeat(u.star)}</span>}
+                  {u && <span className="cell-low"><span className="cell-name">{isTool ? INSTRUMENT : shortName(u.name)}</span>{u.items.length > 0 && <span className="cell-items">{u.items.map((x, k) => <img key={k} src={itemBy.get(x)?.icon} alt="" draggable={false} />)}</span>}</span>}
                 </button>
               );
             })}</div>
@@ -121,10 +131,10 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
       <div className="build-now card" role="status">
         {now && sel !== null && (
           <>
-            <b>{now.name}</b>
-            <div className="filter" role="group" aria-label="별">{[1, 2, 3].map((n) => <button type="button" key={n} aria-pressed={now.star === n} aria-label={`${n}성`} onClick={() => edit(sel, (u) => ({ ...u, star: n }))}>{'★'.repeat(n)}</button>)}</div>
+            <b>{tool ? '비치 팝 악기' : now.name}</b>
+            {!tool && <div className="filter" role="group" aria-label="별">{[1, 2, 3].map((n) => <button type="button" key={n} aria-pressed={now.star === n} aria-label={`${n}성`} onClick={() => edit(sel, (u) => ({ ...u, star: n }))}>{'★'.repeat(n)}</button>)}</div>}
             {now.items.map((x, k) => <button type="button" key={k} className="build-item" aria-label={`${x} 빼기`} title={`${x} 빼기`} onClick={() => edit(sel, (u) => ({ ...u, items: u.items.filter((_, j) => j !== k) }))}><img src={itemBy.get(x)?.icon} alt="" className="icon" width={30} height={30} /><span aria-hidden="true">✕</span></button>)}
-            {now.items.length < 3 && tab === 'unit' && <button type="button" onClick={() => setTab('item')}>아이템 넣기</button>}
+            {!tool && now.items.length < 3 && tab === 'unit' && <button type="button" onClick={() => setTab('item')}>아이템 넣기</button>}
             <button type="button" onClick={() => remove(sel)}>빼기</button>
           </>
         )}

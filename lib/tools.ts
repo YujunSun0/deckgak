@@ -6,7 +6,7 @@ import { iconOf, info } from './info';
 import { boardsOf } from './panel';
 
 export type Champ = { name: string; cost: number; icon: string; traits: string[]; range: number; locked: boolean };
-export type Traits = Record<string, { icon?: string; styles: [number, string][]; unique: boolean }>;
+export type Traits = Record<string, { icon?: string; styles: [number, string][]; steps?: [number, string][]; unique: boolean }>;
 export type ToolItem = { name: string; icon: string; kind: 'normal' | 'emblem' | 'etc' };
 export type ToolDeck = { id: string; name: string; tier: string | null; cells: { name: string; row: number; col: number; star: number; items: string[] }[] };
 
@@ -14,7 +14,7 @@ export const champs = (): Champ[] => [...info.champions].sort((a, b) => a.cost -
   const d = details.champions[c.name]?.[0];
   return { name: c.name, cost: c.cost, icon: iconOf('unit', c.name) ?? '', traits: d?.traits ?? [], range: d?.range ?? 1, locked: !!d?.unlock };
 });
-export const traits = (): Traits => Object.fromEntries(Object.entries(details.traits).map(([name, t]) => [name, { icon: iconOf('trait', name), styles: t.styles, unique: t.unique }]));
+export const traits = (): Traits => Object.fromEntries(Object.entries(details.traits).map(([name, t]) => [name, { icon: iconOf('trait', name), styles: t.styles, steps: t.steps as [number, string][], unique: t.unique }]));
 const order = { normal: 0, emblem: 1, etc: 2 };
 // 재료와 소모품은 빼고 기물이 드는 아이템만
 export const items = (): ToolItem[] => {
