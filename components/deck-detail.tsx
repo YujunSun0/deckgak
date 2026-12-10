@@ -117,7 +117,7 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
       {moves.length > 0 && <details className="fold"><summary><h2>아이템 옮기기</h2></summary><ul className="plain">{moves.map(({ row }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /></li>)}</ul></details>}
       {d.sources.length > 0 && <section>
         <h2>출처</h2>
-        <ul className="plain">{[...new Map(d.sources.map((x) => [x.video_id, x])).values()].map((x) => <li key={x.video_id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">{ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>)}</ul>
+        <ul className="plain">{[...new Map(d.sources.map((x) => [x.video_id, x])).values()].map((x) => <li key={x.video_id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">YouTube · {x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>)}</ul>
       </section>}
     </>
   );

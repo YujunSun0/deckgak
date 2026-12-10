@@ -45,6 +45,7 @@ export default function Layout({ children, modal }: { children: React.ReactNode;
         <footer className="wrap">
           <p>덱 조건은 공략 영상을 AI가 정리한 내용이라 틀릴 수 있어요. 덱 상세 아래의 출처에서 확인해 주세요.</p>
           <p>덱각은 Riot Games의 보증을 받지 않으며, Riot Games 또는 Riot Games 자산의 제작이나 관리에 공식적으로 관여한 사람의 견해를 반영하지 않습니다. Riot Games와 모든 관련 자산은 Riot Games, Inc.의 상표 또는 등록상표입니다.</p>
+          <p>영상 정보는 YouTube API 서비스를 이용해요 · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 약관</a> · <Link href="/privacy">개인정보처리방침</Link></p>
         </footer>
         {modal}
         <Tips />

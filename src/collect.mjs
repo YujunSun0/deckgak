@@ -162,6 +162,7 @@ export async function tidy(sql) {
   // 유튜브 오류로 한꺼번에 빠진 것일 수 있으면 아무것도 바꾸지 않는다.
   const trust = gone.length <= Math.max(3, live.length * 0.2);
   for (const [id, v] of found) await sql`update videos set title = ${v.snippet.title}, views = ${Number(v.statistics?.viewCount ?? 0)}, fetched_at = now() where id = ${id}`;
+  for (const [cid, name] of new Map([...found.values()].map((v) => [v.snippet.channelId, v.snippet.channelTitle]))) if (cid && name) await sql`update channels set name = ${name} where id = ${cid}`;
   if (trust) for (const id of gone) {
     await sql.begin(async (tx) => {
       await lock(tx);
@@ -172,6 +173,8 @@ export async function tidy(sql) {
   }
   // 유튜브 데이터는 30일 넘게 보관하지 않는다.
   const old = await sql`delete from videos where status = 'skipped' and fetched_at < now() - interval '29 days' returning id`;
+  // 구독자 수는 대기 영상을 고를 때만 쓴다. 대기 영상이 없는 채널은 지워서 오래된 값이 남지 않게 한다.
+  await sql`update channels set subs = null where subs is not null and id not in (select channel_id from videos where status = 'queued')`;
   const expired = await sql`update decks d set status = 'expired', updated_at = now() where status in ('approved', 'pending')
     and not exists (select 1 from deck_sources s join videos v on v.id = s.video_id where s.deck_id = d.id and s.status <> 'rejected' and v.published_at > now() - ${`${7 * DAY} milliseconds`}::interval)
     returning id`;

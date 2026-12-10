@@ -47,6 +47,11 @@ summary { cursor: pointer }
 @media (max-width: 760px) { .nav-sub { display: none } }
 main.wrap { padding-top: 28px; padding-bottom: 64px; min-height: 70vh }
 footer.wrap { border-top: 1px solid var(--line); padding-top: 20px; padding-bottom: 40px; color: var(--sub); font-size: .8rem }
+footer.wrap a { color: var(--sub); text-decoration: underline }
+.policy { max-width: 720px; line-height: 1.7 }
+.policy h2 { font-size: 1.05rem; margin: 28px 0 8px }
+.policy ul { padding-left: 20px; margin: 8px 0 }
+.policy li { margin: 4px 0 }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px }
 .head a { font-size: .9rem; color: var(--sub); white-space: nowrap }
 .hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin-bottom: 16px }
