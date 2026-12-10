@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 type Pic = { name: string; icon?: string };
-export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[]; idol?: boolean };
+export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[] };
 
 export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number }) {
   const [at, setAt] = useState(start);
@@ -20,7 +20,7 @@ export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number 
               return (
                 <div key={col} className="cell">
                   {c ? (
-                    <div className={c.cost ? `dot${c.cost}` : 'piece'} data-tip={c.cost ? `unit:${c.name}` : 'trait:비치 팝'}>
+                    <div className={c.cost ? `dot${c.cost}` : 'piece'} data-tip={c.cost ? `unit:${c.name}` : `trait:${c.name === '봉고' ? '비치 팝' : '락'}`}>
                       <span className="cell-hex">{c.icon && <img src={c.icon} alt={c.name} />}</span>
                       {c.star && <span className={`cell-star star${c.star}`} aria-label={`${c.star}성`}>{'★'.repeat(c.star)}</span>}
                       <span className="cell-low"><span className="cell-name">{c.name}</span>{c.items.length > 0 && <span className="cell-items">{c.items.map((i) => <img key={i.name} src={i.icon} alt={i.name} data-tip={`item:${i.name}`} />)}</span>}</span>
@@ -31,7 +31,6 @@ export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number 
             })}</div>
           ))}
         </div>
-        {now.idol && <p className="sub place-idol">락 3명 이상이면 지옥의 우상이 소환돼요. 우상의 자리는 아직 확인 중이라 판에 넣지 않았어요.</p>}
       </div>
     </>
   );

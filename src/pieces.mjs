@@ -1,6 +1,18 @@
-// 판 위에 놓는 챔피언 아닌 것. 비치 팝의 악기는 직접 놓는다(인접한 아군 강화).
-// 락의 지옥의 우상은 소환되지만 자리를 정할 수 있는지 확인되지 않아 판에는 놓지 않는다.
-export const INSTRUMENT = '악기';
+// 판 위에 놓는 챔피언 아닌 것. 비치 팝의 악기(봉고)는 옆 칸 아군을 강화하고,
+// 락의 지옥의 우상은 락 3명부터 판에 서는 기물이다. 둘 다 직접 자리를 정한다.
+export const INSTRUMENT = '봉고', IDOL = '지옥의 우상';
+/** @type {Record<string, string>} */
+export const PIECE_TRAIT = { [INSTRUMENT]: '비치 팝', [IDOL]: '락' };
+export const isPiece = (name) => name in PIECE_TRAIT;
+export const idolCount = (rock) => (rock >= 3 ? 1 : 0);
+const FRONT = [2, 3, 1, 4, 5, 0, 6];
+
+// 우상은 앞줄 가운데부터, 앞줄이 차면 둘째 줄에 놓는다.
+export function placeIdol(cells) {
+  const taken = new Set(cells.map((c) => `${c.row},${c.col}`));
+  for (const row of [0, 1]) for (const col of FRONT) if (!taken.has(`${row},${col}`)) return [{ name: IDOL, row, col }];
+  return [];
+}
 
 // 시너지 단계 글("악기 1개, ...")에서 개수를 읽는다. 단계 글이 바뀌어도 따라간다.
 export function instrumentCount(steps, count) {

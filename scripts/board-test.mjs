@@ -13,7 +13,7 @@ const units = all ? info.champions.map((c) => c.name) : list.split(',');
 const open = at === 'open';
 const [m, s] = open ? [0, 0] : at.split(':').map(Number), t = m * 60 + s;
 const range = open ? { fps: 1, start_offset: '0s', end_offset: '120s' } : { fps: 2, start_offset: `${Math.max(0, t - 8)}s`, end_offset: `${t + 30}s` };
-const EXTRA = ['지옥의 우상', '악기'];
+const EXTRA = ['지옥의 우상', '봉고'];
 const cell = { type: 'string', enum: ['빈칸', ...units, ...EXTRA] };
 const row = { type: 'array', items: cell, minItems: 7, maxItems: 7, description: '왼쪽 칸부터 오른쪽 칸까지 7칸을 빠짐없이 차례로' };
 const schema = {
@@ -31,7 +31,7 @@ const schema = {
 const prompt = `롤토체스 영상의 이 구간에서 플레이어의 최종 배치 화면을 찾아라. ${open ? '공략 영상은 보통 앞부분에 완성 덱의 배치 그림을 보여 준다. 그림이 한 칸씩 채워지며 나타나면 가장 많이 채워진 장면을 읽어라. 실제 게임 화면은 읽지 말고, 배치 그림이 없으면 found=false.' : '배치 그림(팀 빌더, 배치표)이 있으면 그것을 먼저 쓰고, 없으면 전투 전 준비 단계 화면을 쓴다.'} 전투 중에는 기물이 움직여 배치가 아니므로 읽지 말고 scene을 '전투 중'으로 적는다. 장면 전체에 보드의 일부만 보이면 found=false.
 보드는 육각형 칸 4줄 x 7칸이다. 화면 아래쪽 절반이 플레이어 쪽이고, 그중 위쪽(가운데에 가까운) 줄이 1줄(맨 앞), 화면 맨 아래 줄이 4줄(맨 뒤)이다. 각 줄의 칸은 왼쪽부터 1~7이다.
 ${all ? '각 칸 아래에 적힌 챔피언 이름 글자를 읽어 적어라. 이름이 잘려 있으면 초상화로 판단한다.' : `보드에 있는 챔피언은 아래 목록에 있다. 이름 순서대로 참고 이미지를 함께 준다(게임 속 모습과 다를 수 있다).\n${units.join(', ')}`}
-락 시너지의 "지옥의 우상"이나 비치 팝의 "악기"가 판 위에 있으면 그 위치도 적어라.
+락 시너지의 "지옥의 우상"이나 비치 팝의 "봉고"(악기)가 판 위에 있으면 그 위치도 적어라.
 각 줄마다 육각형 칸 7개를 왼쪽부터 하나씩 짚어 가며, 빈 칸은 '빈칸'으로 적어 7개를 모두 채워라. 줄마다 시작 위치가 반 칸씩 어긋나 있어도 그 줄의 맨 왼쪽 칸이 1번이다.
 대기석(보드 아래 한 줄)에 있는 챔피언은 적지 않는다. 보이지 않거나 확신하지 못하면 unsure에 넣고 추측하지 마라.`;
 const input = [

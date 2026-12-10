@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { instrumentCount, neighbors, placeInstruments } from '../src/pieces.mjs';
+import { idolCount, instrumentCount, neighbors, placeIdol, placeInstruments } from '../src/pieces.mjs';
 
 const steps: [number, string][] = [[3, '악기 1개, 25% 공격 속도, 5 마나'], [5, '악기 2개, 45% 공격 속도, 9 마나'], [7, '또한 10초마다 바닷바람이...']];
 test('비치 팝 수에 맞는 악기 개수', () => {
@@ -18,4 +18,10 @@ test('악기는 비치 팝 챔피언 옆 빈칸에, 겹치지 않게', () => {
   assert.deepEqual([out[0].row, out[0].col], [3, 1]);
   const all = [...cells, ...out].map((c) => `${c.row},${c.col}`);
   assert.equal(new Set(all).size, all.length);
+});
+test('지옥의 우상은 락 3명부터 앞줄 가운데', () => {
+  assert.deepEqual([2, 3, 7].map(idolCount), [0, 1, 1]);
+  assert.deepEqual(placeIdol([{ name: '탱', row: 0, col: 2 }]), [{ name: '지옥의 우상', row: 0, col: 3 }]);
+  const full = [0, 1, 2, 3, 4, 5, 6].map((col) => ({ name: `t${col}`, row: 0, col }));
+  assert.deepEqual(placeIdol(full), [{ name: '지옥의 우상', row: 1, col: 2 }]);
 });
