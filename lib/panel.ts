@@ -1,7 +1,7 @@
 import 'server-only';
 import type { HexLevel } from '@/components/hex-board';
 import { place } from '@/src/place.mjs';
-import { idolCount, instrumentCount, PIECE_TRAIT, placeIdol, placeInstruments } from '@/src/pieces.mjs';
+import { idolCount, instrumentCount, PIECE_ICON, placeIdol, placeInstruments } from '@/src/pieces.mjs';
 import { carousel, mainLevel, type Deck } from './decks';
 import { details, synergies } from './details';
 import { costOf, iconOf, kindOf } from './info';
@@ -17,7 +17,7 @@ export function boardsOf(d: Deck): HexLevel[] {
     const idol = idolCount(count(ROCK)) ? placeIdol(cells) : [];
     const fans = new Set(units.filter((u) => details.champions[u]?.[0].traits.includes(BEACH)));
     const tools = placeInstruments([...cells, ...idol], instrumentCount(details.traits[BEACH]?.steps, count(BEACH)), fans);
-    const pieces = [...idol, ...tools].map((p) => ({ ...p, icon: iconOf('trait', PIECE_TRAIT[p.name]), cost: 0, star: null, items: [] }));
+    const pieces = [...idol, ...tools].map((p) => ({ ...p, icon: PIECE_ICON[p.name], cost: 0, star: null, items: [] }));
     return { level, cells: [...cells, ...pieces], traits: traits.map((t) => ({ ...t, icon: iconOf('trait', t.name) })) };
   });
 }

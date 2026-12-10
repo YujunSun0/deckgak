@@ -3,6 +3,9 @@
 export const INSTRUMENT = '봉고', IDOL = '지옥의 우상';
 /** @type {Record<string, string>} */
 export const PIECE_TRAIT = { [INSTRUMENT]: '비치 팝', [IDOL]: '락' };
+// 그림: 우리TFT에서 받음(2026-12-10 사용자 허락, 임시). 공식 자료에 그림이 생기면 바꾼다.
+/** @type {Record<string, string>} */
+export const PIECE_ICON = { [INSTRUMENT]: '/img/pieces/bongo.jpg', [IDOL]: '/img/pieces/idol.jpg' };
 export const isPiece = (name) => name in PIECE_TRAIT;
 export const idolCount = (rock) => (rock >= 3 ? 1 : 0);
 const FRONT = [2, 3, 1, 4, 5, 0, 6];

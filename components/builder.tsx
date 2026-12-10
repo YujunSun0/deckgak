@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Champ, ToolDeck, ToolItem, Traits } from '@/lib/tools';
 import { countTraits, traitList } from '@/src/synergy.mjs';
 import { ChampPicker, shortName } from './champ-picker';
-import { IDOL, idolCount, INSTRUMENT, instrumentCount, isPiece, PIECE_TRAIT } from '@/src/pieces.mjs';
+import { IDOL, idolCount, INSTRUMENT, instrumentCount, isPiece, PIECE_ICON } from '@/src/pieces.mjs';
 
 type Unit = { name: string; row: number; col: number; star: number; items: string[] };
 type Props = { champs: Champ[]; traits: Traits; items: ToolItem[]; decks: ToolDeck[]; start: ToolDeck | null };
@@ -115,7 +115,7 @@ export function Builder({ champs, traits, items, decks, start }: Props) {
           <p className="place-side">상대 쪽</p>
           {[0, 1, 2, 3].map((row) => (
             <div key={row} className="hex-row">{[0, 1, 2, 3, 4, 5, 6].map((col) => {
-              const i = at(board, row, col), u = i >= 0 ? board[i] : null, c = u && by.get(u.name), isTool = !!u && isPiece(u.name), pic = isTool ? traits[PIECE_TRAIT[u.name]]?.icon : undefined;
+              const i = at(board, row, col), u = i >= 0 ? board[i] : null, c = u && by.get(u.name), isTool = !!u && isPiece(u.name), pic = isTool ? PIECE_ICON[u.name] : undefined;
               return (
                 <button type="button" key={col} className={`cell${c ? ` dot${c.cost}` : isTool ? ' piece' : ''}${u && i === sel ? ' sel' : ''}${sel !== null && !u ? ' can' : ''}`} aria-label={isTool ? `${u.name}, ${row + 1}줄 ${col + 1}칸` : u ? `${u.name} ${u.star}성, ${row + 1}줄 ${col + 1}칸` : `빈칸, ${row + 1}줄 ${col + 1}칸`} aria-pressed={u ? i === sel : undefined}
                   onClick={() => click(row, col)} onContextMenu={(e) => { if (u) { e.preventDefault(); remove(i); } }}
