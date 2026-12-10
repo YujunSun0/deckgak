@@ -11,8 +11,8 @@ export function popularity(v, now = Date.now()) {
   if ((v.views ?? 0) >= MIN_VIEWS) return 'ok';
   return now - +new Date(v.published_at) < WAIT_HOURS * HOUR ? 'wait' : '조회수 부족';
 }
-// 하루에 많이 본 영상부터
-export const heat = (v, now = Date.now()) => (v.views ?? 0) / Math.max(1, (now - +new Date(v.published_at)) / (24 * HOUR));
+// 조회수가 많은 영상부터, 같으면 새 영상부터. 유튜브 정책(III.E.4.h)상 조회수로 새 지표를 만들지 않고 받은 값 그대로 쓴다.
+export const byViews = (a, b) => (b.views ?? 0) - (a.views ?? 0) || +new Date(b.published_at) - +new Date(a.published_at);
 
 // 등록 채널 몫을 먼저 채우고, 한쪽이 남으면 다른 쪽이 쓴다.
 export function pick(rows, limit = 20, reserved = Math.ceil(limit * 0.75)) {
@@ -26,5 +26,5 @@ export async function nextVideos(sql, limit) {
   const rows = await sql`select v.*, c.name channel, c.subs, c.status = 'registered' registered from videos v join channels c on c.id = v.channel_id
     where v.status in ('queued', 'processing', 'failed') and v.attempts < 3 and v.published_at > now() - interval '7 days' and c.status <> 'blocked'`;
   const now = Date.now();
-  return pick(rows.filter((v) => popularity(v, now) === 'ok').sort((a, b) => heat(b, now) - heat(a, now)), limit);
+  return pick(rows.filter((v) => popularity(v, now) === 'ok').sort(byViews), limit);
 }

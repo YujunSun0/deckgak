@@ -45,7 +45,7 @@ export default function Page() {
       <p>랭킹 페이지는 Riot Games API가 공개하는 한국 서버 상위 플레이어의 정보(라이엇 ID, 프로필 아이콘, 티어, 점수, 전적)를 보여줘요. 전적 통계는 이름 없이 게임 결과만 모아서 계산해요. 내 정보가 나오지 않길 바라면 아래 연락처로 알려 주세요. 확인 뒤 표시하지 않을게요.</p>
 
       <h2>6. 문의</h2>
-      <p>개인정보에 관한 문의와 요청은 <a href="https://github.com/YujunSun0/deckgak/issues" target="_blank" rel="noopener">GitHub 문의 게시판</a>으로 보내 주세요.</p>
+      <p>개인정보에 관한 문의와 요청은 이메일 <a href="mailto:yujunsun0+deckgak@gmail.com">yujunsun0+deckgak@gmail.com</a>으로 보내 주세요.</p>
 
       <h2>7. 바뀔 때</h2>
       <p>새 기능 때문에 처리하는 정보가 바뀌면 이 페이지를 먼저 고치고 시행일을 바꿔요.</p>
