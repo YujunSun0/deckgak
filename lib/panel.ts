@@ -2,6 +2,7 @@ import 'server-only';
 import type { HexLevel } from '@/components/hex-board';
 import { place } from '@/src/place.mjs';
 import { placeHints, placeTips } from '@/src/place-tips.mjs';
+import { placeRules } from '@/src/place-rules.mjs';
 import { IDOL, idolCount, INSTRUMENT, instrumentCount, PIECE_ICON, placeIdol, placeInstruments } from '@/src/pieces.mjs';
 import { fromVideo } from '@/src/video-place.mjs';
 import { carousel, mainLevel, type Deck } from './decks';
@@ -20,7 +21,9 @@ export function boardsOf(d: Deck): HexLevel[] {
   const kit = (u: string) => d.final?.kit?.[u], tips = tipsOf(d), videos = videoBoardsOf(d);
   return (d.final?.levels ?? []).map(({ level, units }) => {
     const traits = synergies(units), count = (n: string) => traits.find((t) => t.name === n)?.count ?? 0;
-    const base = place(units.map((u) => ({ name: u, range: details.champions[u]?.[0].range ?? 1, role: details.champions[u]?.[0].role ?? '', items: (kit(u)?.items.length ?? 0) + (u === d.carry ? 1 : 0) })), placeHints(tips, units));
+    const info = (u: string) => details.champions[u]?.[0];
+    const rules = placeRules(units.map((u) => ({ name: u, range: info(u)?.range ?? 1, traits: info(u)?.traits ?? [] })), new Set(traits.map((t) => t.name)));
+    const base = place(units.map((u) => ({ name: u, range: info(u)?.range ?? 1, role: info(u)?.role ?? '', items: (kit(u)?.items.length ?? 0) + (u === d.carry ? 1 : 0) })), { ...placeHints(tips, units), dive: rules.dive, alone: rules.alone });
     const seen = fromVideo(units, videos, base);
     const cells = (seen?.cells ?? base)
       .map((c) => ({ ...c, icon: iconOf('unit', c.name), cost: costOf(c.name), star: kit(c.name)?.star ?? null, items: (kit(c.name)?.items ?? []).map((i) => ({ name: i, icon: iconOf('item', i) })) }));
@@ -32,7 +35,7 @@ export function boardsOf(d: Deck): HexLevel[] {
     const tools = placeInstruments([...cells, ...keep, ...idol], need[INSTRUMENT], fans);
     const pieces = [...keep, ...idol, ...tools].map((p) => ({ ...p, icon: PIECE_ICON[p.name], cost: 0, star: null, items: [] }));
     const from = seen ? { video_id: seen.board.video_id, at: seen.board.at, channel: seen.board.channel } : null;
-    return { level, cells: [...cells, ...pieces], traits: traits.map((t) => ({ ...t, icon: iconOf('trait', t.name) })), from };
+    return { level, cells: [...cells, ...pieces], traits: traits.map((t) => ({ ...t, icon: iconOf('trait', t.name) })), from, rules: seen ? [] : rules.notes };
   });
 }
 

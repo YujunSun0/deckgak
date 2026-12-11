@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 type Pic = { name: string; icon?: string };
-export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[]; from?: { video_id: string; at: number; channel: string } | null };
+export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[]; from?: { video_id: string; at: number; channel: string } | null; rules?: string[] };
 
 export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number }) {
   const [at, setAt] = useState(start);
@@ -33,6 +33,7 @@ export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number 
           ))}
         </div>
       </div>
+      {now.rules && now.rules.length > 0 && <ul className="plain place-rules">{now.rules.map((r) => <li key={r} className="sub">{r}</li>)}</ul>}
     </>
   );
 }
