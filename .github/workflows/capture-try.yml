@@ -1,0 +1,26 @@
+name: 화면 캡처 시험
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 영상 ID (띄어쓰기로 구분)
+        default: K470TGWMhPM G7VplGgksBc
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/capture-try.mjs ${{ inputs.ids }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frames
+          path: .cap/
