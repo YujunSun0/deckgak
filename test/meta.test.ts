@@ -31,3 +31,13 @@ test('영상이 없어도 많이 쓰는 덱에 성적과 픽률이 나온다', (
   assert.equal(ranked.length, 0);
   assert.deepEqual(metas.map((m) => [m.games, m.avg_place, m.pick]).sort(), [[120, 2, 0.5], [120, 6, 0.5]]);
 });
+
+test('덱 이름의 챔피언을 모두 쓴 전적만 닮은 전적으로 센다', () => {
+  // 드레이븐만 보면 앞라인이 같은 다른 묶음(베인)이 더 많지만, 카이사까지 쓴 전적은 드레이븐 묶음에 있다.
+  const b = (units: string[]) => ({ units, star: new Map(units.map((u) => [u, 2])) });
+  const vayne = Array.from({ length: 6 }, () => b(['드레이븐', '베인', '브라움', '나르', '올라프']));
+  const draven = Array.from({ length: 4 }, () => b(['드레이븐', '카이사', '브라움', '나르', '올라프']));
+  const metas = [{ boards: vayne }, { boards: draven }];
+  const final = { levels: [{ units: ['드레이븐', '카이사', '브라움', '나르', '올라프'] }] };
+  assert.equal(matchMeta({ name: '카이사 드레이븐', carry: '드레이븐' }, final, metas, [...vayne, ...draven]), metas[1]);
+});

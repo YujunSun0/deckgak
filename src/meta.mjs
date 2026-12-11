@@ -100,11 +100,14 @@ export function describe({ boards }) {
 }
 
 // 영상 덱이 어느 덱인지: 영상 덱과 닮은 전적의 절반 이상이 한 묶음에 있고, 그 묶음이 같은 캐리를 쓸 때만 잇는다.
+// 닮은 전적은 덱 이름의 챔피언(카이사 드레이븐이면 둘 다)을 모두 쓴 배치만 센다. 캐리만 보면
+// 앞라인이 겹치는 다른 덱(재주꾼 베인)에 표가 몰려 제 묶음(재주꾼 드레이븐 리롤)을 놓친다.
 export function matchMeta(deck, final, metas, boards) {
   if (!final) return null;
   const carry = boards.some((b) => b.star.has(deck.carry)) ? deck.carry : null;
+  const need = anchors({ deck_name: deck.name, carry }).units.filter((u) => boards.some((b) => b.star.has(u)));
   const sets = final.levels.map((l) => new Set(l.units));
-  const like = (b) => (!carry || b.star.has(carry)) && sets.some((s) => b.units.filter((u) => s.has(u)).length / s.size >= 0.7 - 1e-9);
+  const like = (b) => (!carry || b.star.has(carry)) && need.every((u) => b.star.has(u)) && sets.some((s) => b.units.filter((u) => s.has(u)).length / s.size >= 0.7 - 1e-9);
   const total = boards.filter(like).length;
   const best = metas.map((m) => [m, m.boards.filter(like).length]).sort((a, b) => b[1] - a[1])[0];
   if (!best || !total || best[1] < total * 0.5) return null;
