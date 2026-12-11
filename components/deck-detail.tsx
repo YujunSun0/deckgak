@@ -53,7 +53,7 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
         {d.final ? (
           <>
             <HexBoard start={mainLevel(d)!.level} levels={boardsOf(d)} />
-            <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. 자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요. 상대에 맞게 옮겨 주세요.{tipsOf(d).length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>
+            <p className="sub">기물, 별, 아이템은 비슷한 배치 {d.final.cluster.toLocaleString()}개에서 뽑았어요. {boardsOf(d).some((l) => l.from) ? '자리는 공략 영상의 배치 그림에서 읽었어요. 영상과 구성이 다른 레벨은 기본 위치예요.' : '자리는 라이엇이 공개하지 않아 사거리와 역할에 맞춰 놓은 기본 위치예요.'} 상대에 맞게 옮겨 주세요.{tipsOf(d).length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>
             <PlaceTips tips={tipsOf(d)} />
           </>
         ) : <p className="sub">배치 확인 중 (전적 부족)</p>}

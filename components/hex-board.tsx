@@ -2,7 +2,7 @@
 import { useState } from 'react';
 
 type Pic = { name: string; icon?: string };
-export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[] };
+export type HexLevel = { level: number; cells: { row: number; col: number; name: string; icon?: string; cost: number; star: number | null; items: Pic[] }[]; traits: (Pic & { count: number | null; rank: string })[]; from?: { video_id: string; at: number; channel: string } | null };
 
 export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number }) {
   const [at, setAt] = useState(start);
@@ -10,6 +10,7 @@ export function HexBoard({ levels, start }: { levels: HexLevel[]; start: number 
   return (
     <>
       <div className="filter" role="group" aria-label="레벨">{levels.map((l) => <button key={l.level} aria-pressed={l === now} onClick={() => setAt(l.level)}>{l.level}레벨</button>)}</div>
+      <p className="sub place-from">{now.from ? <>자리: <a href={`https://www.youtube.com/watch?v=${now.from.video_id}&t=${now.from.at}s`} target="_blank" rel="noreferrer">{now.from.channel} 영상 배치</a></> : '자리: 기본 위치(사거리와 역할로 놓음)'}</p>
       <div className="place card">
         <ul className="place-traits">{now.traits.map((t) => <li key={t.name} data-tip={`trait:${t.name}`}><span className={`trait-hex ${t.rank}`}>{t.icon && <img src={t.icon} alt="" />}</span>{t.name}{t.count && <b>{t.count}</b>}</li>)}</ul>
         <div className="hexes">

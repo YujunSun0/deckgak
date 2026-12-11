@@ -52,7 +52,7 @@ function Panel({ id, data: d, shut }: { id: string; data: PanelData; shut: () =>
       {d.stat && <p className="fold-stat">4등 이내 <b>{pct(d.stat.top4)}</b> 1등 <b>{pct(d.stat.win)}</b> 표본 <b>{d.stat.games.toLocaleString()}판</b></p>}
       {d.levels.length > 0 && <HexBoard levels={d.levels} start={d.start} />}
       {d.carousel.length > 0 && <Carousel list={d.carousel} />}
-      {d.levels.length > 0 && <p className="sub">자리는 사거리와 역할에 맞춘 기본 위치예요.{d.tips.length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>}
+      {d.levels.length > 0 && <p className="sub">{d.levels.some((l) => l.from) ? '자리는 공략 영상의 배치 그림에서 읽었어요. 영상에 없는 레벨은 기본 위치예요.' : '자리는 사거리와 역할에 맞춘 기본 위치예요.'}{d.tips.length > 0 && ' 아래 영상 팁도 반영했어요.'}</p>}
       {d.levels.length > 0 && <PlaceTips tips={d.tips} />}
       {d.video ? (
         <div className="two">

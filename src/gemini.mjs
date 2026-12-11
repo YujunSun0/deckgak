@@ -77,3 +77,9 @@ async function call({ model, input, schema, tag }) {
     await sleep(60_000 * n);
   }
 }
+
+// 그림 여러 장(jpg Buffer)을 고화질로 보내고 JSON으로 답을 받는다. 배치 그림 읽기에 쓴다.
+export const look = ({ model, images, prompt, schema, tag = 'image' }) => call({ model, schema, tag, input: [
+  ...images.map((b) => ({ type: 'image', data: b.toString('base64'), mime_type: 'image/jpeg', resolution: 'high' })),
+  { type: 'text', text: prompt },
+] });
