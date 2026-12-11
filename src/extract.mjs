@@ -34,6 +34,12 @@ export const extractSchema = obj({
     augments: arr(obj({ name: str, reason: nstr, recommend: { type: 'boolean', description: '추천이면 true, 피하라면 false' }, time })),
     item_moves: arr(obj({ when: str, from: champ, to: champ, time })),
     steps: arr(obj({ stage: nstr, action: str, reason: nstr, time })),
+    placement: { ...arr(obj({
+      kind: { type: 'string', enum: ['원탱', '구석', '일렬', '뭉치', '흩어짐', '좌우 반전', '줄 지정', '상대 맞춤', '기타'] },
+      units: { ...champs, description: '자리를 말한 챔피언. 없으면 빈 배열' },
+      where: { type: 'string', description: '자리. 예: 앞줄 오른쪽 끝, 뒷줄 왼쪽 구석, 2열' },
+      why: nstr, when: { ...nstr, description: '이 자리를 쓰는 상황. 예: 상대가 원탱일 때. 늘 쓰면 null' }, time,
+    })), description: '기물을 어디에 두라는 말(배치 팁) 전부' },
     confidence: { type: 'number', description: '0~1' },
   })),
   tips: arr(obj({ claim: str, reason: nstr, time })),
@@ -75,6 +81,7 @@ core_items도 화면의 작은 그림으로 추측하지 말고 말이나 자막
 - steps: 초반 빌드업, 레벨업과 리롤을 시작하고 멈추는 때
 - augments: 추천하거나 피하라는 증강 전부. 종류만 말하면 "아이템 증강"처럼 적는다.
 - item_moves: "A가 2성이 되면 B의 아이템을 A에게"처럼 아이템을 옮기는 때
+- placement: 기물을 어디에 두라는 말 전부. 원탱(앞줄에 탱커 하나), 구석, 일렬(한 줄로 세우기), 뭉치기, 좌우 반전, 상대 덱에 맞춰 옮기기 등. 자리와 이유, 쓰는 상황(예: 상대가 원탱일 때)을 함께 적는다. 화면의 배치 그림만 보고 추측하지 말고 말이나 자막으로 설명한 것만 적는다.
 
 그 밖의 규칙
 - 이름은 아래 공식 이름으로 바꿔 적고, 목록에 없는 이름은 쓰지 않는다. 줄임말 예: 구인수=구인수의 격노검, 무대=무한의 대검, 정손=정의의 손길, 방파·철퇴=타격대의 철퇴(새벽의 방패가 아님).

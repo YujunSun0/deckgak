@@ -23,7 +23,8 @@ export function boardsOf(d: Deck): HexLevel[] {
     const traits = synergies(units), count = (n: string) => traits.find((t) => t.name === n)?.count ?? 0;
     const info = (u: string) => details.champions[u]?.[0];
     const rules = placeRules(units.map((u) => ({ name: u, range: info(u)?.range ?? 1, traits: info(u)?.traits ?? [] })), new Set(traits.map((t) => t.name)));
-    const base = place(units.map((u) => ({ name: u, range: info(u)?.range ?? 1, role: info(u)?.role ?? '', items: (kit(u)?.items.length ?? 0) + (u === d.carry ? 1 : 0) })), { ...placeHints(tips, units), dive: rules.dive, alone: rules.alone });
+    const hints = placeHints(tips, units, d.sources.map((s) => s.detail));
+    const base = place(units.map((u) => ({ name: u, range: info(u)?.range ?? 1, role: info(u)?.role ?? '', items: (kit(u)?.items.length ?? 0) + (u === d.carry ? 1 : 0) })), { ...hints, dive: [...new Set([...hints.line, ...rules.dive])], alone: rules.alone });
     const seen = fromVideo(units, videos, base);
     const cells = (seen?.cells ?? base)
       .map((c) => ({ ...c, icon: iconOf('unit', c.name), cost: costOf(c.name), star: kit(c.name)?.star ?? null, items: (kit(c.name)?.items ?? []).map((i) => ({ name: i, icon: iconOf('item', i) })) }));

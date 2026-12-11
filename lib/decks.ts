@@ -16,6 +16,7 @@ export type Detail = {
   augments: { name: string; reason: string | null; recommend: boolean; time: string }[];
   item_moves: { when: string; from: string; to: string; time: string }[];
   steps: { stage: string | null; action: string; reason: string | null; time: string }[];
+  placement?: { kind: string; units: string[]; where: string; why: string | null; when: string | null; time: string }[];
 };
 export type VideoBoard = { at: number; cells: { name: string; row: number; col: number; items: string[] }[] };
 export type Source = { id: string; detail: Detail; board: VideoBoard | null; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
