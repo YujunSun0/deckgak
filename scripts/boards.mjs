@@ -6,8 +6,9 @@ import { capture, openBrowser } from '../src/capture.mjs';
 import { readBoard } from '../src/board-read.mjs';
 import { QuotaError } from '../src/gemini.mjs';
 
-// 영상 분석(3.8, 3.6)과 무료 한도가 따로인 모델을 쓴다.
-export const BOARD_MODEL = 'gemini-3.7-flash';
+// 영상 분석(3.8, 3.6)과 무료 한도가 따로인 모델을 쓴다. 앞 모델 한도가 차면 다음 모델로.
+// 채점(data/eval/board-truth.json): 3.7 91%(2026-12-12), 3.5 86%(고치기 전 2026-12-11).
+const MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash'];
 const limit = Number(process.argv[2] ?? 20);
 const names = JSON.parse(readFileSync(new URL('../data/info.json', import.meta.url), 'utf8')).champions.map((c) => c.name);
 const browser = await openBrowser();
@@ -25,12 +26,16 @@ try {
     const expect = last?.units ?? [];
     const { frames, why } = await capture(browser, id);
     if (!frames.length) { console.log(`${id} 캡처 실패: ${why}`); continue; }
-    let r;
-    try { r = await readBoard({ model: BOARD_MODEL, frames, names, tag: id, expect }); } catch (e) {
-      if (e instanceof QuotaError) { console.log(e.message); break; }
-      console.log(`${id} 읽기 실패: ${e.message.slice(0, 150)}`); continue;
+    let r, model;
+    while ((model = MODELS[0])) {
+      try { r = await readBoard({ model, frames, names, tag: id, expect }); break; } catch (e) {
+        if (e instanceof QuotaError) { console.log(e.message); MODELS.shift(); continue; }
+        console.log(`${id} 읽기 실패: ${e.message.slice(0, 150)}`); r = undefined; break;
+      }
     }
-    const board = r ? { ...r, model: BOARD_MODEL, read_at: new Date().toISOString() } : { cells: [], model: BOARD_MODEL, read_at: new Date().toISOString() };
+    if (!model) break;
+    if (r === undefined) continue;
+    const board = r ? { ...r, model, read_at: new Date().toISOString() } : { cells: [], model, read_at: new Date().toISOString() };
     await sql`update deck_sources set board = ${sql.json(board)} where video_id = ${id} and board is null`;
     r ? read++ : none++;
     console.log(`${id} ${r ? `${r.at}초 그림, 기물 ${r.cells.length}개${r.unknown.length ? `, 모르는 글자 ${r.unknown.join(',')}` : ''}` : '배치 그림 없음'}`);

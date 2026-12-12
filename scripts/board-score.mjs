@@ -16,6 +16,7 @@ for (const id of ids) {
   frames.forEach((f) => writeFileSync(`.cap/${id}-${f.at}.jpg`, f.jpg));
   let r;
   try { r = await readBoard({ model, frames, names, tag: id, expect: [...new Set(truth[id].map((x) => x[2]))] }); } catch (e) { if (e instanceof QuotaError) { console.log(e.message); break; } console.log(id, '실패', e.message.slice(0, 120)); continue; }
+  if (r) writeFileSync(`.cap/${id}-raw.json`, JSON.stringify(r.raw)); // 칸 계산을 한도 없이 다시 맞춰 보려고 남긴다
   const want = truth[id].map(([row, col, name]) => ({ row: row - 1, col: col - 1, name }));
   const got = r?.cells ?? [], hit = want.filter((w) => got.some((g) => g.row === w.row && g.col === w.col && g.name === w.name));
   const miss = want.filter((w) => !hit.includes(w)).map((w) => `${w.name}@${w.row + 1}-${w.col + 1}→${got.find((g) => g.row === w.row && g.col === w.col)?.name ?? '없음'}`);

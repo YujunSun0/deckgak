@@ -61,5 +61,5 @@ export async function readBoard({ model, frames, names, tag, expect = [] }) {
     seen.add(key);
     cells.push({ ...c, name: name === '팬플루트' ? INSTRUMENT : name });
   }
-  return { at: f.at, cells, unknown };
+  return { at: f.at, cells, unknown, raw: { board: r.board, units: r.units } };
 }
