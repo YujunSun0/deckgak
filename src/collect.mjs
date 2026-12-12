@@ -34,7 +34,7 @@ export async function findVideos(sql) {
 async function extract(sql, v, model) {
   await sql`update videos set status = 'processing' where id = ${v.id}`;
   try {
-    const result = await watch({ model, videoId: v.id, prompt: extractPrompt, schema: extractSchema });
+    const result = await watch({ model, videoId: v.id, prompt: extractPrompt, schema: extractSchema, busyRetries: 0 });
     const video = { id: v.id, title: v.title, channel: v.channel, channelId: v.channel_id, publishedAt: new Date(v.published_at).toISOString(), sec: v.duration_sec, score: v.score };
     return await sql.begin((tx) => saveVideo(tx, { video, model, result }));
   } catch (e) {
@@ -53,7 +53,7 @@ export async function checkVideo(sql, videoId, model, { autoApprove = false, ask
   claims.forEach((c, i) => { c.id = i + 1; });
   let verdicts = new Map();
   if (claims.length) {
-    const r = await ask({ model, videoId, prompt: checkPrompt(claims), schema: checkSchema });
+    const r = await ask({ model, videoId, prompt: checkPrompt(claims), schema: checkSchema, busyRetries: 0 });
     verdicts = new Map(r.verdicts.map((x) => [x.id, x]));
   }
   await sql.begin(async (tx) => {
@@ -89,21 +89,36 @@ export async function checkVideo(sql, videoId, model, { autoApprove = false, ask
   return count;
 }
 
+const REST_MS = 10 * 60_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function analyze(sql, { limit = 20, until = Infinity, autoApprove = false, log = console.log } = {}) {
-  const MODELS = await liveModels(), alive = new Set(MODELS);
+  const MODELS = await liveModels(), alive = new Set(MODELS), rest = new Map(); // rest: 붐벼서 쉬는 모델 → 다시 쓸 시각
   const games = await sql`select boards from matches where patch = ${currentPatch()} order by played_at desc limit 1500`;
   const itemWarning = games.length ? createMatcher(games).itemWarning : null;
   const sum = { extracted: 0, decks: 0, failed: 0, checked: 0, checkFailed: 0, approve: 0, trim: 0, hold: 0, models: MODELS, quota: [], busy: [], videos: [] };
-  // 한도를 다 썼거나 붐비는 모델은 이번 실행에서 그만 쓴다. 영상은 대기에 남는다.
+  // 한도를 다 쓴 모델은 이번 실행에서 그만 쓴다. 붐비는 모델은 같은 모델로 다시 보내지 않고(실패도 한도에 들어간다)
+  // 잠깐 쉬게 하고 다음 모델로 넘어간다. 영상은 대기에 남는다.
   const stop = (e, model) => {
     if (!(e instanceof QuotaError || e instanceof BusyError || e instanceof GoneError)) return false;
-    alive.delete(model);
-    (e instanceof BusyError ? sum.busy : sum.quota).push(model);
-    log(`  ${e instanceof BusyError ? `${model} 붐빔` : e.message}`);
+    if (e instanceof BusyError) { rest.set(model, Date.now() + REST_MS); if (!sum.busy.includes(model)) sum.busy.push(model); }
+    else { alive.delete(model); sum.quota.push(model); }
+    log(`  ${e instanceof BusyError ? `${model} 붐빔, ${REST_MS / 60_000}분 쉼` : e.message}`);
     return true;
   };
+  const ready = (m) => alive.has(m) && (rest.get(m) ?? 0) <= Date.now();
+  // 쓸 수 있는 모델. 모두 쉬는 중이면 가장 먼저 깨는 모델을 기다린다(끝낼 시각 안에서만).
+  const nextModel = async (avoid) => {
+    for (;;) {
+      const m = MODELS.find((x) => x !== avoid && ready(x));
+      if (m) return m;
+      const wake = Math.min(...MODELS.filter((x) => x !== avoid && alive.has(x)).map((x) => rest.get(x) ?? 0));
+      if (!Number.isFinite(wake) || wake > until) return null;
+      await sleep(Math.max(0, wake - Date.now()));
+    }
+  };
   const check = async (id, usedModel) => {
-    const model = MODELS.find((m) => m !== usedModel && alive.has(m));
+    const model = await nextModel(usedModel);
     if (!model) return;
     try {
       const c = await checkVideo(sql, id, model, { autoApprove, itemWarning });
@@ -122,7 +137,8 @@ export async function analyze(sql, { limit = 20, until = Infinity, autoApprove =
   const queue = await nextVideos(sql, limit);
   // 대시보드에서 어떤 영상이 어떻게 됐는지 볼 수 있게 남긴다.
   while (queue.length && alive.size && Date.now() < until) {
-    const v = queue[0], model = MODELS.find((m) => alive.has(m));
+    const v = queue[0], model = await nextModel();
+    if (!model) break;
     try {
       log(`${v.id} ${v.title}`);
       const lines = await extract(sql, v, model);

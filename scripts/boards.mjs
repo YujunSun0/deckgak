@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { sql } from '../src/db.mjs';
 import { capture, openBrowser } from '../src/capture.mjs';
 import { readBoard } from '../src/board-read.mjs';
-import { QuotaError } from '../src/gemini.mjs';
+import { BOARD_MODELS, QuotaError } from '../src/gemini.mjs';
 
 // 영상 분석(3.8, 3.6)과 무료 한도가 따로인 모델을 쓴다. 앞 모델 한도가 차면 다음 모델로.
 // 채점(data/eval/board-truth.json): 3.7 91%(2026-12-12), 3.5 86%(고치기 전 2026-12-11).
-const MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash'];
+const MODELS = [...BOARD_MODELS];
 const limit = Number(process.argv[2] ?? 20);
 // 분석에 나온 가장 높은 레벨 배치의 챔피언
 const finalUnits = (detail) => (detail.boards ?? []).toSorted((a, b) => (b.level ?? 0) - (a.level ?? 0))[0]?.units ?? [];

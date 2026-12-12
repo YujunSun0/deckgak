@@ -6,13 +6,16 @@ export class BusyError extends Error {} // 구글 서버가 붐빔. 영상 잘�
 export class GoneError extends Error {} // 구글이 모델을 없앴다.
 
 // 쓸 모델. 이름을 정해두되, 구글이 없앴으면 지금 있는 가장 새 flash 모델로 바꾼다.
-export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash']; // 무료 한도가 모델마다 따로 있다
+// 무료 한도가 모델마다 따로 있다(하루 20번). preview도 한도가 따로라 분석에 보탠다(2026-12-13).
+export const MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview'];
+// 배치 그림 읽기(scripts/boards.mjs) 몫. 분석이 이 한도를 쓰지 않게 대신 채우는 후보에서 뺀다.
+export const BOARD_MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash'];
 export const newest = (names, kind = 'flash') => names.map((n) => n.replace(/^models\//, '')).filter((n) => n.startsWith('gemini-') && n.endsWith(`-${kind}`) && /^\d+(\.\d+)?$/.test(n.slice(7, -kind.length - 1)))
   .sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)));
 export function chooseModels(available, wanted = MODELS) {
   const have = new Set(available.map((n) => n.replace(/^models\//, '')));
   const keep = wanted.filter((m) => have.has(m));
-  return [...keep, ...newest(available).filter((m) => !keep.includes(m))].slice(0, wanted.length);
+  return [...keep, ...newest(available).filter((m) => !keep.includes(m) && !BOARD_MODELS.includes(m))].slice(0, wanted.length);
 }
 // lite: 글만 다룰 때는 한도가 따로 있는 가벼운 모델도 뒤에 붙인다.
 export async function liveModels({ lite = false } = {}) {
@@ -35,17 +38,18 @@ const post = (url, body) => new Promise((resolve, reject) => {
 });
 
 // 글만 보내고 JSON으로 답을 받는다.
-export const ask = ({ model, prompt, schema }) => call({ model, schema, input: [{ type: 'text', text: prompt }], tag: 'text' });
+export const ask = ({ model, prompt, schema, busyRetries }) => call({ model, schema, busyRetries, input: [{ type: 'text', text: prompt }], tag: 'text' });
 
-export function watch({ model, videoId, prompt, schema }) {
+export function watch({ model, videoId, prompt, schema, busyRetries }) {
   // 고화질로도 배치 그림은 못 읽어(data/eval 참고) 낮은 화질을 쓴다.
-  return call({ model, schema, tag: videoId, input: [
+  return call({ model, schema, busyRetries, tag: videoId, input: [
     { type: 'video', uri: `https://www.youtube.com/watch?v=${videoId}`, mime_type: 'video/mp4', resolution: 'low', processing: { type: 'static', fps: 1 } },
     { type: 'text', text: prompt },
   ] });
 }
 
-async function call({ model, input, schema, tag }) {
+// busyRetries: 붐빔(429·503)일 때 같은 모델로 다시 보낼 횟수. 0이면 바로 BusyError를 던져 다른 모델로 넘어가게 한다.
+async function call({ model, input, schema, tag, busyRetries = 2 }) {
   if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY가 없습니다.');
   const body = JSON.stringify({
     model, store: false, input,
@@ -72,7 +76,7 @@ async function call({ model, input, schema, tag }) {
       msg = e.message;
     }
     // 실패한 요청도 하루 한도에 들어가는 것으로 보여 재시도는 2번까지만 한다.
-    if (n >= 3 || !retry) throw new (busy ? BusyError : Error)(msg);
+    if (n >= 3 || !retry || (busy && n > busyRetries)) throw new (busy ? BusyError : Error)(msg);
     console.log(`  ${tag} ${model} 재시도 ${n}: ${msg.slice(0, 120)}`);
     await sleep(60_000 * n);
   }
