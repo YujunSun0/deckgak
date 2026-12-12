@@ -10,6 +10,8 @@ import { QuotaError } from '../src/gemini.mjs';
 // 채점(data/eval/board-truth.json): 3.7 91%(2026-12-12), 3.5 86%(고치기 전 2026-12-11).
 const MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash'];
 const limit = Number(process.argv[2] ?? 20);
+// 분석에 나온 가장 높은 레벨 배치의 챔피언
+const finalUnits = (detail) => (detail.boards ?? []).toSorted((a, b) => (b.level ?? 0) - (a.level ?? 0))[0]?.units ?? [];
 const names = JSON.parse(readFileSync(new URL('../data/info.json', import.meta.url), 'utf8')).champions.map((c) => c.name);
 const browser = await openBrowser();
 let read = 0, none = 0;
@@ -22,8 +24,7 @@ try {
   for (const { id } of todo) {
     // 영상 분석에 나온 최종 배치의 챔피언. 다른 덱 그림을 고르지 않도록 알려 준다.
     const [src] = await sql`select detail from deck_sources where video_id = ${id} limit 1`;
-    const last = (src?.detail.boards ?? []).toSorted((a, b) => (b.level ?? 0) - (a.level ?? 0))[0];
-    const expect = last?.units ?? [];
+    const expect = src ? finalUnits(src.detail) : [];
     const { frames, why } = await capture(browser, id);
     if (!frames.length) { console.log(`${id} 캡처 실패: ${why}`); continue; }
     let r, model;
@@ -36,7 +37,12 @@ try {
     if (!model) break;
     if (r === undefined) continue;
     const board = r ? { ...r, model, read_at: new Date().toISOString() } : { cells: [], model, read_at: new Date().toISOString() };
-    await sql`update deck_sources set board = ${sql.json(board)} where video_id = ${id} and board is null`;
+    // 여러 덱을 다루는 영상은 그림이 한 덱 것일 수 있다. 출처마다 그 덱 챔피언과 절반 이상 겹칠 때만 붙인다.
+    for (const src of await sql`select id, detail from deck_sources where video_id = ${id} and board is null`) {
+      const mine = finalUnits(src.detail), have = new Set(board.cells.map((c) => c.name));
+      const fits = board.cells.length > 0 && mine.length > 0 && mine.filter((u) => have.has(u)).length / mine.length >= 0.5;
+      await sql`update deck_sources set board = ${sql.json(fits || !board.cells.length ? board : { cells: [], other: true, model, read_at: board.read_at })} where id = ${src.id}`;
+    }
     r ? read++ : none++;
     console.log(`${id} ${r ? `${r.at}초 그림, 기물 ${r.cells.length}개${r.unknown.length ? `, 모르는 글자 ${r.unknown.join(',')}` : ''}` : '배치 그림 없음'}`);
   }
