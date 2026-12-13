@@ -4,6 +4,7 @@ import { costOf } from './info';
 import { cache } from 'react';
 import { currentPatch, patchList } from '@/src/patch.mjs';
 import { byRise, rise, rising } from './rising';
+import { popularName } from './deckname';
 import { spread } from '@/src/trend.mjs';
 import { db } from './db';
 
@@ -72,9 +73,9 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
     ...metas.map((m) => {
       const mine = videos.filter((d) => d.meta === m.id);
       return finish({
-        id: `m${m.id}`, name: m.name, carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
+        id: `m${m.id}`, name: popularName(mine.flatMap((d) => d.sources), patchNow(), m.name), carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
         sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: { ...m, tier: m.late ? null : m.tier, spread: m.late || !m.places ? null : spread(m.places) } as unknown as Stat, buzz: 0, newest: 0, badges: [],
-        meta: m.id, members: mine.map((d) => d.id), names: mine.map((d) => d.name), items: m.items, late: m.late, emblems: m.emblems,
+        meta: m.id, members: mine.map((d) => d.id), names: [m.name, ...mine.map((d) => d.name)], items: m.items, late: m.late, emblems: m.emblems,
       });
     }),
     ...videos.filter((d) => !d.meta || !known.has(d.meta)),
