@@ -1,5 +1,5 @@
 // AI 검색(ChatGPT, Claude, 퍼플렉시티 등)이 사이트를 빨리 이해하도록 요약한 안내문(llmstxt.org 형식).
-import { allDecks, byTier, planOf } from '@/lib/decks';
+import { allDecks, byTier, planOf, statPatch } from '@/lib/decks';
 import { season, SITE_URL } from '@/lib/seo';
 import { routeText } from '@/lib/text';
 import { currentPatch } from '@/src/patch.mjs';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const decks = (await allDecks()).filter((d) => d.status === 'approved').sort(byTier);
+  const guide = currentPatch(), stat = await statPatch(), same = guide === stat;
   const line = (d: (typeof decks)[number]) => {
     const st = d.stat, route = d.sources.flatMap((s) => s.detail.go_routes.map((g) => g.summary))[0];
     const facts = [st?.tier && `${st.tier}티어`, d.carry && `${d.carry} 캐리`, planOf(d)?.text, st?.avg_place && `평균 ${Number(st.avg_place).toFixed(2)}등`].filter(Boolean).join(', ');
@@ -15,7 +16,7 @@ export async function GET() {
   };
   const body = `# 덱각
 
-> 롤토체스(전략적 팀 전투, TFT, 롤체) 시즌${season()} 한국어 공략 사이트. "이 아이템에 이 기물이면 무슨 덱?"에 답한다. 한국 공략 유튜브 영상에서 덱별로 언제 가는지(아이템·기물·상징·증강 조건), 배치, 핵심 아이템을 뽑고, 라이엇 API의 마스터 이상 실제 게임 전적으로 등수와 티어를 매긴다. 지금 패치는 ${currentPatch()}이고 매일 갱신한다.
+> 롤토체스(전략적 팀 전투, TFT, 롤체) 시즌${season()} 한국어 공략 사이트. "이 아이템에 이 기물이면 무슨 덱?"에 답한다. 한국 공략 유튜브 영상에서 덱별로 언제 가는지(아이템·기물·상징·증강 조건), 배치, 핵심 아이템을 뽑고, 라이엇 API의 마스터 이상 실제 게임 전적으로 등수와 티어를 매긴다. ${same ? `지금 패치는 ${guide}이고` : `공략 영상은 지금 패치 ${guide} 기준이고, 티어와 등수는 전적이 충분히 모인 ${stat} 패치 게임 기준이다. 새 패치 전적이 모이면 바뀐다.`} 매일 갱신한다.
 
 - 티어(S, A, B, C)는 마스터 이상 게임의 평균 등수로 매긴다. 표본이 적은 덱은 티어를 매기지 않는다.
 - 덱마다 출처 영상 링크가 있다. 덱각은 라이엇 게임즈와 관련이 없다.
@@ -28,7 +29,7 @@ export async function GET() {
 - [패치노트](${SITE_URL}/patch): 최신 패치 요약
 - [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
 
-## 덱 (티어 순)
+## 덱 (티어 순, 티어·등수는 ${stat} 패치 마스터 이상 전적)
 ${decks.slice(0, 60).map(line).join('\n')}
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, s-maxage=3600' } });

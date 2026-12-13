@@ -25,10 +25,16 @@ export function deckLine(d: Deck) {
   return [`${josa(d.name, '은', '는')} ${head ? `${head} ` : ''}덱이에요.`, route ? routeText(route) : ''].filter(Boolean).join(' ');
 }
 
+// 공략 영상은 지금 패치, 등수·티어는 전적이 모인 패치라서 둘이 다를 수 있다. 다르면 나눠 적는다.
+export function patchNote(d: Deck) {
+  const guide = currentPatch() ?? '', stat = d.stat?.patch;
+  return !stat || stat === guide ? `${guide} 패치 기준` : `공략은 ${guide} 패치, 등수는 ${stat} 패치 전적 기준`;
+}
+
 export function deckDescription(d: Deck) {
   const units = mainLevel(d)?.units ?? [], items = d.items.find((x) => x.champion === d.carry)?.items ?? d.items[0]?.items ?? [];
   const parts = [deckLine(d), units.length ? `배치: ${list(units, 9)}.` : '', items.length ? `핵심 아이템: ${list(items, 3)}.` : '',
-    `롤토체스(롤체) 시즌${season()} ${currentPatch()} 패치 기준, 공략 영상 ${d.sources.length}개와 실제 게임 전적으로 정리했어요.`];
+    `롤토체스(롤체) 시즌${season()}, ${patchNote(d)}. 공략 영상 ${d.sources.length}개와 실제 게임 전적으로 정리했어요.`];
   return parts.filter(Boolean).join(' ').slice(0, 300);
 }
 

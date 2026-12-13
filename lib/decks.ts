@@ -21,7 +21,7 @@ export type Detail = {
 export type VideoBoard = { at: number; cells: { name: string; row: number; col: number; items: string[] }[] };
 export type Source = { id: string; detail: Detail; board: VideoBoard | null; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
 export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number; kit?: Record<string, { star: number; items: string[] }> };
-export type Stat = { tier: string | null; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number;
+export type Stat = { tier: string | null; patch?: string; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number;
   places?: number[] | null; spread?: 'steady' | 'swing' | null; trend?: { days: { day: string; pick: number; games: number }[]; from: number | null; to: number; dir: 'up' | 'down' | null } | null };
 export type Deck = {
   id: string; name: string; carry: string | null; play_style: string | null; status: string; final: Final | null;
