@@ -1,6 +1,9 @@
 import terms from '../data/terms.json' with { type: 'json' };
 import { compare } from './merge.mjs';
 import { patchAt } from './patch.mjs';
+import info from '../data/info.json' with { type: 'json' };
+
+const AUGMENTS = new Set(info.augments.map((a) => a.name.replace(/\s+/g, '')));
 
 const items = new Set(terms.items);
 export const toSec = (t) => (/^\d+(:\d{1,2}){1,2}$/.test(t ?? '') ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : null);
@@ -46,6 +49,8 @@ export async function saveVideo(tx, { video: v, model, result }) {
 
   const log = [];
   for (const deck of result.decks) {
+    // 증강 소개 영상에서 증강 이름이 덱으로 나온 적이 있다(2026-12-13, 전방의 토대 등 4개).
+    if (AUGMENTS.has(deck.deck_name?.replace(/\s+/g, ''))) { log.push(`뺌: ${deck.deck_name} (증강 이름)`); continue; }
     // 거절한 덱과, 이 영상이 이미 설명한 덱에는 합치지 않는다.
     const known = await tx`select d.id, d.name, d.status, s.detail from decks d join deck_sources s on s.deck_id = d.id
       where d.status <> 'rejected' and s.status <> 'rejected'
