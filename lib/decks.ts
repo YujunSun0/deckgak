@@ -3,6 +3,7 @@ import recipeData from '@/data/recipes.json';
 import { costOf } from './info';
 import { cache } from 'react';
 import { currentPatch, patchList } from '@/src/patch.mjs';
+import { byRise, rise, rising } from './rising';
 import { spread } from '@/src/trend.mjs';
 import { db } from './db';
 
@@ -19,7 +20,7 @@ export type Detail = {
   placement?: { kind: string; units: string[]; where: string; why: string | null; when: string | null; time: string }[];
 };
 export type VideoBoard = { at: number; cells: { name: string; row: number; col: number; items: string[] }[] };
-export type Source = { id: string; detail: Detail; board: VideoBoard | null; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string };
+export type Source = { id: string; detail: Detail; board: VideoBoard | null; video_id: string; title: string; channel_id: string; channel: string; published_at: Date; patch: string | null; deck: string; views: number | null };
 export type Final = { levels: { level: number; games: number; units: string[] }[]; core: string[]; flex: [string, number][]; cluster: number; kit?: Record<string, { star: number; items: string[] }> };
 export type Stat = { tier: string | null; patch?: string; games: number; avg_place: number | null; top4: number | null; win: number | null; band: string; calculated_at: Date; adjusted: number | null; pick?: number;
   places?: number[] | null; spread?: 'steady' | 'swing' | null; trend?: { days: { day: string; pick: number; games: number }[]; from: number | null; to: number; dir: 'up' | 'down' | null } | null };
@@ -45,7 +46,7 @@ export const isReroll = (d: { name: string; play_style: string | null }) => /리
 export const videoDecks = cache(async (): Promise<Deck[]> => {
   const sql = db(), stat = await statPatch();
   const [rows, stats] = await Promise.all([
-    sql`select d.id deck_id, d.name, d.carry, d.play_style, d.status, d.final_board, d.meta_id, s.id, s.detail, s.board, v.id video_id, v.title, v.published_at, v.patch, c.id channel_id, c.name channel
+    sql`select d.id deck_id, d.name, d.carry, d.play_style, d.status, d.final_board, d.meta_id, s.id, s.detail, s.board, v.id video_id, v.title, v.published_at, v.patch, v.views, c.id channel_id, c.name channel
       from decks d join deck_sources s on s.deck_id = d.id join videos v on v.id = s.video_id join channels c on c.id = v.channel_id
       where d.status in ('approved', 'expired') and s.status = 'approved' order by d.id, v.published_at desc`,
     sql`select * from deck_stats where patch = ${stat}`,
@@ -58,7 +59,7 @@ export const videoDecks = cache(async (): Promise<Deck[]> => {
       d = { id: r.deck_id, name: r.name, carry: r.carry, play_style: r.play_style, status: r.status, final: r.final_board, sources: [], stat: byDeck.get(r.deck_id) ?? null, buzz: 0, newest: 0, badges: [], meta: r.meta_id, members: [], names: [], items: [], late: false, emblems: [] };
       decks.set(d.id, d);
     }
-    d.sources.push({ id: r.id, detail: r.detail, board: r.board?.cells?.length ? r.board : null, video_id: r.video_id, title: r.title, channel_id: r.channel_id, channel: r.channel, published_at: r.published_at, patch: r.patch, deck: r.name });
+    d.sources.push({ id: r.id, detail: r.detail, board: r.board?.cells?.length ? r.board : null, video_id: r.video_id, title: r.title, channel_id: r.channel_id, channel: r.channel, published_at: r.published_at, patch: r.patch, deck: r.name, views: r.views == null ? null : Number(r.views) });
   }
   return [...decks.values()].map(finish);
 });
@@ -79,6 +80,13 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
     ...videos.filter((d) => !d.meta || !known.has(d.meta)),
   ];
 });
+
+// 지금 뜨는 덱: 지금 패치의 최근 공략 영상이 많은 순서.
+export function risingDecks(decks: Deck[], limit = 6) {
+  const patch = patchNow();
+  return decks.filter((d) => d.status === 'approved').map((deck) => ({ deck, rise: rise(deck.sources, patch) }))
+    .filter((x) => rising(x.rise)).sort((a, b) => byRise(a.rise, b.rise)).slice(0, limit);
+}
 
 // 영상 덱 번호로 찾으면 그 영상이 붙은 덱이 나온다.
 export const findDeck = async (id: string) => (await allDecks()).find((d) => d.id === id || d.members.includes(id));

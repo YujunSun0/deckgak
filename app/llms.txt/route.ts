@@ -1,5 +1,6 @@
 // AI 검색(ChatGPT, Claude, 퍼플렉시티 등)이 사이트를 빨리 이해하도록 요약한 안내문(llmstxt.org 형식).
-import { allDecks, byTier, planOf, statPatch } from '@/lib/decks';
+import { allDecks, byTier, planOf, risingDecks, statPatch } from '@/lib/decks';
+import { RISE_DAYS, riseText } from '@/lib/rising';
 import { season, SITE_URL } from '@/lib/seo';
 import { routeText } from '@/lib/text';
 import { currentPatch } from '@/src/patch.mjs';
@@ -28,6 +29,9 @@ export async function GET() {
 - [도감](${SITE_URL}/info): 챔피언, 아이템 조합법, 시너지, 증강
 - [패치노트](${SITE_URL}/patch): 최신 패치 요약
 - [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
+
+## 지금 뜨는 덱 (패치 ${guide} 공략 영상, 최근 ${RISE_DAYS}일 기준)
+${risingDecks(decks).map(({ deck, rise }) => `- [${deck.name}](${SITE_URL}/decks/${deck.id}): ${riseText(rise)}`).join('\n') || '- 아직 없음'}
 
 ## 덱 (티어 순, 티어·등수는 ${stat} 패치 마스터 이상 전적)
 ${decks.slice(0, 60).map(line).join('\n')}

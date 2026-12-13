@@ -1,5 +1,6 @@
 import { Filter, one, type Query } from '@/components/filter';
 import { DeckRows } from '@/components/deck-row';
+import { Rising } from '@/components/rising';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
 import { allDecks, byNewest, byTier, planOf, statPatch, type Deck } from '@/lib/decks';
@@ -18,7 +19,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const q = await searchParams;
   const period = one(q.period), style = one(q.style), flow = one(q.flow), cards = one(q.view) === 'list';
   const days = cards && ['1', '3', '7'].includes(period) ? Number(period) : null;
-  const list = (await allDecks())
+  const all = await allDecks();
+  const list = all
     .filter((d) => !cards || d.sources.length > 0)
     .filter((d) => !days || Date.now() - d.newest <= days * 86_400_000)
     .filter((d) => !['reroll', '8', '9'].includes(style) || planOf(d)?.kind === style)
@@ -28,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
     <>
       <h1>덱 티어표 <small>{list.length}개</small></h1>
       <p className="sub">패치 {await statPatch()} 실제 게임에서 많이 쓰는 덱 · 티어는 평균 등수 기준 · 픽률은 그 덱을 쓴 비율</p>
+      {!period && !style && !flow && !one(q.view) && <Rising decks={all} />}
       <div className="filters">
         <Filter path="/decks" q={q} name="view" label="보기" options={[['', '티어표'], ['tile', '간단히'], ['list', '최신 조건순']]} />
         <Filter path="/decks" q={q} name="style" label="운영 방식" options={[['', '전체'], ['reroll', '리롤'], ['8', '8레벨'], ['9', '9레벨 이상']]} />

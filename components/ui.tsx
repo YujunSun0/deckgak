@@ -52,7 +52,7 @@ function CondLine({ conds, fallback }: { conds: Cond[]; fallback: string }) {
   );
 }
 
-export function DeckCard({ deck }: { deck: Deck }) {
+export function DeckCard({ deck, note }: { deck: Deck; note?: string }) {
   const route = headline(deck);
   const units = deck.final?.levels.find((l) => l.level === 8)?.units ?? deck.final?.levels[0]?.units;
   const s = deck.stat;
@@ -64,7 +64,7 @@ export function DeckCard({ deck }: { deck: Deck }) {
       </div>
       <div className="deck-then">
         <div className="deck-title"><Tier tier={s?.tier} /><Link className="cover" href={`/decks/${deck.id}`} scroll={false}><strong>{deck.name}</strong></Link><Badges list={deck.badges} /></div>
-        <p className="sub">{[deck.play_style, s?.tier ? `평균 ${s.avg_place!.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null, deck.buzz ? `최근 공략 ${deck.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
+        <p className="sub">{[deck.play_style, s?.tier ? `평균 ${s.avg_place!.toFixed(2)}등 · ${s.games.toLocaleString()}판` : null, note ?? (deck.buzz ? `최근 공략 ${deck.buzz}곳` : null)].filter(Boolean).join(' · ')}</p>
         {units ? <Units list={units.map((name) => ({ name, ...deck.final?.kit?.[name] }))} /> : <p className="sub">배치 확인 중</p>}
       </div>
     </Press>
