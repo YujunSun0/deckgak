@@ -1,9 +1,10 @@
 import { Builder } from '@/components/builder';
 import { one, type Query } from '@/components/filter';
 import { champs, items, toolDecks, traits } from '@/lib/tools';
+import { pageMeta, season } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '배치툴' };
+export const metadata = pageMeta('/tools/builder', `롤토체스 배치툴 (시즌${season()})`, '롤토체스 덱을 직접 짜 보는 배치툴. 챔피언을 놓으면 시너지가 바로 계산돼요.');
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const id = one((await searchParams).deck), decks = await toolDecks();
   return (

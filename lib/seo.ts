@@ -1,0 +1,34 @@
+// 검색엔진과 AI 검색이 읽는 정보. 수집 허용은 SITE_INDEX=1일 때만 켠다(사이트 공개라 사용자 허락 뒤).
+import type { Metadata } from 'next';
+import { currentPatch } from '@/src/patch.mjs';
+import { mainLevel, planOf, type Deck } from './decks';
+import { josa, routeText } from './text';
+
+export const SITE_URL = (process.env.SITE_URL ?? 'https://deckgak.vercel.app').replace(/\/$/, '');
+export const indexable = () => process.env.SITE_INDEX === '1';
+export const SITE_NAME = '덱각';
+export const season = () => (currentPatch() ?? '').split('.')[0] || '19';
+
+// 페이지 제목과 설명. 사람들은 "롤토체스"와 "롤체"를 반반 써서 둘 다 넣는다(docs/05-알리기.md).
+export function pageMeta(path: string, title: string, description: string): Metadata {
+  return { title, description, alternates: { canonical: path }, openGraph: { title, description, url: path } };
+}
+
+const list = (a: string[], n: number) => a.filter(Boolean).slice(0, n).join(', ');
+
+// 덱 페이지 첫 문장과 설명: 어떤 덱이고 언제 가는지 한 문장으로.
+export function deckLine(d: Deck) {
+  const plan = planOf(d)?.text, route = d.sources.flatMap((s) => s.detail.go_routes.map((g) => g.summary))[0];
+  const head = [d.carry && `${d.carry} 캐리`, plan].filter(Boolean).join(' ');
+  return [`${josa(d.name, '은', '는')} ${head ? `${head} ` : ''}덱이에요.`, route ? routeText(route) : ''].filter(Boolean).join(' ');
+}
+
+export function deckDescription(d: Deck) {
+  const units = mainLevel(d)?.units ?? [], items = d.items.find((x) => x.champion === d.carry)?.items ?? d.items[0]?.items ?? [];
+  const parts = [deckLine(d), units.length ? `배치: ${list(units, 9)}.` : '', items.length ? `핵심 아이템: ${list(items, 3)}.` : '',
+    `롤토체스(롤체) 시즌${season()} ${currentPatch()} 패치 기준, 공략 영상 ${d.sources.length}개와 실제 게임 전적으로 정리했어요.`];
+  return parts.filter(Boolean).join(' ').slice(0, 300);
+}
+
+// JSON-LD는 <script>에 넣으므로 <를 바꿔 스크립트가 끊기지 않게 한다(Next.js JSON-LD 안내).
+export const jsonLd = (data: object) => ({ __html: JSON.stringify(data).replace(/</g, '\\u003c') });

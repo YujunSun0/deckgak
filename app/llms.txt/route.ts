@@ -1,0 +1,35 @@
+// AI 검색(ChatGPT, Claude, 퍼플렉시티 등)이 사이트를 빨리 이해하도록 요약한 안내문(llmstxt.org 형식).
+import { allDecks, byTier, planOf } from '@/lib/decks';
+import { season, SITE_URL } from '@/lib/seo';
+import { routeText } from '@/lib/text';
+import { currentPatch } from '@/src/patch.mjs';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const decks = (await allDecks()).filter((d) => d.status === 'approved').sort(byTier);
+  const line = (d: (typeof decks)[number]) => {
+    const st = d.stat, route = d.sources.flatMap((s) => s.detail.go_routes.map((g) => g.summary))[0];
+    const facts = [st?.tier && `${st.tier}티어`, d.carry && `${d.carry} 캐리`, planOf(d)?.text, st?.avg_place && `평균 ${Number(st.avg_place).toFixed(2)}등`].filter(Boolean).join(', ');
+    return `- [${d.name}](${SITE_URL}/decks/${d.id}): ${facts}${route ? `. ${routeText(route)}` : ''}`;
+  };
+  const body = `# 덱각
+
+> 롤토체스(전략적 팀 전투, TFT, 롤체) 시즌${season()} 한국어 공략 사이트. "이 아이템에 이 기물이면 무슨 덱?"에 답한다. 한국 공략 유튜브 영상에서 덱별로 언제 가는지(아이템·기물·상징·증강 조건), 배치, 핵심 아이템을 뽑고, 라이엇 API의 마스터 이상 실제 게임 전적으로 등수와 티어를 매긴다. 지금 패치는 ${currentPatch()}이고 매일 갱신한다.
+
+- 티어(S, A, B, C)는 마스터 이상 게임의 평균 등수로 매긴다. 표본이 적은 덱은 티어를 매기지 않는다.
+- 덱마다 출처 영상 링크가 있다. 덱각은 라이엇 게임즈와 관련이 없다.
+
+## 주요 페이지
+- [덱 티어표](${SITE_URL}/decks): 지금 패치의 덱 티어, 리롤·8레벨·9레벨 덱
+- [3신기](${SITE_URL}/best): 챔피언별로 가장 잘 맞는 아이템 3개
+- [통계](${SITE_URL}/stats): 챔피언, 아이템, 시너지, 덱별 평균 등수와 픽률
+- [도감](${SITE_URL}/info): 챔피언, 아이템 조합법, 시너지, 증강
+- [패치노트](${SITE_URL}/patch): 최신 패치 요약
+- [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
+
+## 덱 (티어 순)
+${decks.slice(0, 60).map(line).join('\n')}
+`;
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, s-maxage=3600' } });
+}

@@ -3,9 +3,10 @@ import { Filter, one, type Query } from '@/components/filter';
 import { db } from '@/lib/db';
 import { pct, when } from '@/lib/decks';
 import { profileIcon, rankIcon } from '@/lib/info';
+import { pageMeta } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '랭킹' };
+export const metadata = pageMeta('/ranking', '롤토체스 랭킹 (챌린저, 그랜드마스터, 마스터)', '한국 서버 롤토체스 상위 랭커 순위와 티어별 랭킹을 보여드려요.');
 const NAME: Record<string, string> = { CHALLENGER: '챌린저', GRANDMASTER: '그랜드마스터', MASTER: '마스터', DIAMOND: '다이아' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams, tier = NAME[one(q.tier)] ? one(q.tier) : '', sql = db();

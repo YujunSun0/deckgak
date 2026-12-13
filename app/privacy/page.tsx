@@ -1,7 +1,9 @@
 // 개인정보처리방침. 사이트가 실제로 하는 일만 적는다. 기능을 바꾸면 이 페이지도 같이 고친다.
 // 근거: 회원가입·로그인·분석 도구·광고 없음. 브라우저 저장은 components/builder.tsx, finder.tsx, server-notice.tsx.
 // 랭킹은 라이엇 API의 공개 정보(app/ranking). 이미지는 라이엇 Data Dragon에서 받는다(lib/info.ts).
-export const metadata = { title: '개인정보처리방침' };
+import { pageMeta } from '@/lib/seo';
+
+export const metadata = pageMeta('/privacy', '개인정보처리방침', '덱각 개인정보처리방침');
 
 const UPDATED = '2026년 12월 10일';
 

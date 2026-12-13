@@ -5,6 +5,7 @@ import { DeckFlow } from '@/components/deck-flow';
 import { Carousel } from '@/components/carousel';
 import { boardsOf, carouselOf, tipsOf } from '@/lib/panel';
 import { PlaceTips } from '@/components/fold';
+import { routeText } from '@/lib/text';
 import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
 
 // 여러 영상의 항목을 한데 모은다. 어느 영상에서 나왔는지는 맨 아래 출처에만 적는다.
@@ -19,6 +20,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
   const steps = gather(d.sources, 'steps'), augs = gather(d.sources, 'augments'), moves = gather(d.sources, 'item_moves'), boards = gather(d.sources, 'boards');
   const early = boards.filter((b) => b.row.kind !== '최종'), spoken = boards.filter((b) => b.row.kind === '최종');
   const s = d.stat;
+  const route = go[0]?.row.summary, newest = d.newest;
+  const updated = newest ? new Date(newest).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', timeZone: 'Asia/Seoul' }) : null;
   const boardRows = (list: typeof boards, label: (b: (typeof boards)[number]['row']) => string) => list.map(({ row }, i) => (
     <div className="level" key={i}>
       <b>{label(row)}</b>
@@ -33,6 +36,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
     <>
       <div className="deck-title page">{!d.late && <Tier tier={s?.tier} />}<h1>{d.name}</h1><Badges list={d.badges} /></div>
       <p className="sub">{[d.carry && `캐리 ${d.carry}`, planOf(d)?.text ?? d.play_style, goldOf(d) !== null && `완성 ${goldOf(d)}골드`, d.buzz ? `최근 공략 ${d.buzz}곳` : null].filter(Boolean).join(' · ')}</p>
+      {/* 검색과 AI 답변이 그대로 인용할 수 있게, 언제 가는 덱인지 한 문장과 최근 공략 날짜를 맨 위에 둔다. */}
+      {(route || updated) && <p className="lead">{route && routeText(route)}{updated && <span className="sub"> {route ? '· ' : ''}최근 공략 {updated}</span>}</p>}
       {d.status === 'expired' && <p className="notice">최근 7일 동안 새 공략이 없어요. 조건이 지금과 다를 수 있어요.</p>}
       {d.late && <p className="notice">{LATE}</p>}
       {s && s.games > 0 && (

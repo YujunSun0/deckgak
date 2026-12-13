@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Icon } from '@/components/ui';
 import { details } from '@/lib/details';
 import { info } from '@/lib/info';
+import { pageMeta, season } from '@/lib/seo';
 
-export const metadata = { title: '해금 조건' };
+export const metadata = pageMeta('/tools/unlock', `롤체 시즌${season()} 해금 조건 정리`, `롤토체스 시즌${season()} 해금 챔피언과 해금 조건을 한눈에 정리했어요.`);
 export default function Page() {
   const list = info.champions.map((c) => ({ ...c, unlock: details.champions[c.name]?.[0].unlock })).filter((c) => c.unlock).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko'));
   return (

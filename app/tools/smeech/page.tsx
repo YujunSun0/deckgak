@@ -1,9 +1,10 @@
 import { Smeech } from '@/components/smeech';
 import { Icon } from '@/components/ui';
 import { champs, items, toolDecks, traits } from '@/lib/tools';
+import { pageMeta, season } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '스미치 해금 도우미' };
+export const metadata = pageMeta('/tools/smeech', `롤토체스 스미치 해금 도우미 (시즌${season()})`, '롤토체스 스미치 해금 조건을 빠르게 채우는 방법을 알려드려요.');
 export default async function Page() {
   const all = traits();
   const emblems = items().filter((i) => i.kind === 'emblem').map((i) => ({ name: i.name, icon: i.icon, trait: i.name.replace(/ 상징$/, '') })).filter((e) => all[e.trait]);

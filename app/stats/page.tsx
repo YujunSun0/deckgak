@@ -8,9 +8,15 @@ import recipes from '@/data/recipes.json';
 import { rankOf } from '@/lib/details';
 import { costOf, type Kind } from '@/lib/info';
 import { recentWins } from '@/lib/wins';
+import { pageMeta, season } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '통계' };
+// 종류마다 다른 페이지로 검색되게 제목과 대표 주소를 따로 둔다.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
+  const k = one((await searchParams).kind), name = k in KINDS && k !== 'unit' ? KINDS[k] : '챔피언';
+  return pageMeta(k in KINDS && k !== 'unit' ? `/stats?kind=${k}` : '/stats', `롤토체스 시즌${season()} ${name} 통계`,
+    `롤토체스(롤체) 시즌${season()} 마스터 이상 게임의 ${name}별 평균 등수, 4등 안 비율, 1등 비율, 픽률을 보여드려요.`);
+}
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', deck: '덱', wins: '최근 1등 덱' };
 type Row = { name: string; games: number; avg_place: number | null; top4: number | null; win: number | null; extra: { top: { name: string }[] } | null };
 const ITEM_KINDS: [string, string][] = [['', '일반'], ['emblem', '상징'], ['radiant', '찬란한'], ['etc', '유물·기타'], ['part', '재료'], ['all', '전체']];

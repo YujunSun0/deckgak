@@ -8,6 +8,7 @@ import { nextPatch } from '@/lib/notes';
 import { finderData, recommendOn } from '@/lib/recommend';
 
 export const dynamic = 'force-dynamic';
+export const metadata = { alternates: { canonical: '/' } };
 export default async function Home({ searchParams }: { searchParams: Promise<Query> }) {
   const text = one((await searchParams).q).slice(0, 200);
   const decks = await allDecks(), next = nextPatch();

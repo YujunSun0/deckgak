@@ -3,8 +3,10 @@ import { Icon } from '@/components/ui';
 import { notes, SCHEDULE_URL } from '@/data/notes.mjs';
 import { costOf, type Kind } from '@/lib/info';
 import { nextPatch } from '@/lib/notes';
+import { pageMeta } from '@/lib/seo';
+import { currentPatch } from '@/src/patch.mjs';
 
-export const metadata = { title: '패치노트' };
+export const metadata = pageMeta('/patch', `롤토체스 패치노트 ${currentPatch()} 요약`, `롤토체스(롤체) 최신 패치노트를 챔피언, 시너지, 아이템, 증강별로 쉽게 정리했어요.`);
 type Item = [Kind | '', string, 'up' | 'down' | 'mix', ...string[]];
 const DIR = { up: '▲ 상향', down: '▼ 하향', mix: '● 조정' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {

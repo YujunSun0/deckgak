@@ -6,16 +6,20 @@ import { ServerNotice } from '@/components/server-notice';
 import { Tips } from '@/components/tips';
 import { notes } from '@/data/notes.mjs';
 import { recommendOn } from '@/lib/recommend';
+import { indexable, season, SITE_NAME, SITE_URL } from '@/lib/seo';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './globals.css';
 
 const display = Black_Han_Sans({ weight: '400', preload: false, variable: '--display' });
 
 export const metadata: Metadata = {
-  title: { default: '덱각', template: '%s | 덱각' },
-  description: '이 템에 이 기물이면 무슨 덱? 최신 공략 영상과 전적으로 알려드려요.',
-  robots: { index: false, follow: false },
-  icons: 'data:,',
+  metadataBase: new URL(SITE_URL),
+  title: { default: `덱각 - 롤토체스 시즌${season()} 덱 추천, 티어표, 3신기`, template: '%s | 덱각' },
+  description: `이 템에 이 기물이면 무슨 덱? 롤토체스(롤체, TFT) 시즌${season()} 덱 티어표, 덱 추천, 배치, 3신기를 최신 공략 영상과 실제 게임 전적으로 알려드려요.`,
+  applicationName: SITE_NAME,
+  robots: indexable() ? { index: true, follow: true } : { index: false, follow: false },
+  openGraph: { siteName: SITE_NAME, locale: 'ko_KR', type: 'website' },
+  twitter: { card: 'summary_large_image' },
 };
 
 const costs = (path: string) => [1, 2, 3, 4, 5, 7].map((c): [string, string] => [`${path}?cost=${c}`, `${c}코스트`]);

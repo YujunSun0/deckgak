@@ -4,8 +4,14 @@ import recipes from '@/data/recipes.json';
 import { details } from '@/lib/details';
 import { info } from '@/lib/info';
 import { search } from '@/src/parse';
+import { pageMeta, season } from '@/lib/seo';
 
-export const metadata = { title: '도감' };
+const ABOUT: Record<string, string> = { unit: '챔피언 스킬과 코스트', item: '아이템 조합법과 효과', trait: '시너지 효과와 단계', augment: '증강 효과' };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
+  const k = one((await searchParams).kind), kind = k in ABOUT ? k : 'unit';
+  return pageMeta(kind === 'unit' ? '/info' : `/info?kind=${kind}`, `롤토체스 시즌${season()} ${ABOUT[kind].split(/[과와]/)[0]} 도감`,
+    `롤토체스(롤체) 시즌${season()} ${ABOUT[kind]}을 한곳에서 찾아보세요.`);
+}
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', augment: '증강' };
 const made = recipes as Record<string, string[]>;
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {

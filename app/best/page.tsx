@@ -3,9 +3,10 @@ import { Icon } from '@/components/ui';
 import { db } from '@/lib/db';
 import { num, statPatch } from '@/lib/decks';
 import { info } from '@/lib/info';
+import { pageMeta, season } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '3신기' };
+export const metadata = pageMeta('/best', `롤체 3신기 한눈에 보기 (시즌${season()})`, `롤토체스 시즌${season()} 챔피언별 3신기(가장 잘 맞는 아이템 3개)를 실제 게임 전적으로 한눈에 보여드려요. 코스트별로 볼 수 있어요.`);
 type Set3 = { items: string[]; games: number; avg: number };
 const MIN = 20, COSTS = [1, 2, 3, 4, 5, 7];
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {

@@ -3,9 +3,16 @@ import { DeckRows } from '@/components/deck-row';
 import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
 import { allDecks, byNewest, byTier, planOf, statPatch, type Deck } from '@/lib/decks';
+import { pageMeta, season } from '@/lib/seo';
+import { currentPatch } from '@/src/patch.mjs';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: '덱 티어표' };
+const STYLE: Record<string, string> = { reroll: '리롤 덱', '8': '8레벨 운영 덱', '9': '9레벨 운영 덱' };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
+  const s = one((await searchParams).style), style = STYLE[s];
+  return pageMeta(style ? `/decks?style=${s}` : '/decks', `롤토체스 ${style ?? '덱'} 티어표 (시즌${season()} ${currentPatch()})`,
+    `롤토체스(롤체) 시즌${season()} ${style ?? '덱'} 티어표와 덱 추천. 등수, 배치, 핵심 아이템, 가는 조건을 공략 영상과 실제 게임 전적으로 정리했어요.`);
+}
 const FLOW: Record<string, (d: Deck) => boolean> = { up: (d) => d.stat?.trend?.dir === 'up', down: (d) => d.stat?.trend?.dir === 'down', steady: (d) => d.stat?.spread === 'steady' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const q = await searchParams;
