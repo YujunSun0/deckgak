@@ -1,11 +1,13 @@
-// 검색엔진과 AI 검색이 읽는 정보. 수집 허용은 SITE_INDEX=1일 때만 켠다(사이트 공개라 사용자 허락 뒤).
+// 검색엔진과 AI 검색이 읽는 정보. 2026-12-13 사용자 결정으로 수집을 연다.
+// 다시 막을 때는 SITE_INDEX=0. Vercel 미리보기 배포와 로컬 개발은 늘 막는다.
 import type { Metadata } from 'next';
 import { currentPatch } from '@/src/patch.mjs';
 import { mainLevel, planOf, type Deck } from './decks';
 import { josa, routeText } from './text';
 
 export const SITE_URL = (process.env.SITE_URL ?? 'https://deckgak.vercel.app').replace(/\/$/, '');
-export const indexable = () => process.env.SITE_INDEX === '1';
+export const indexable = () =>
+  process.env.SITE_INDEX !== '0' && process.env.VERCEL_ENV !== 'preview' && process.env.NODE_ENV === 'production';
 export const SITE_NAME = '덱각';
 export const season = () => (currentPatch() ?? '').split('.')[0] || '19';
 
