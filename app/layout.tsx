@@ -18,6 +18,11 @@ export const metadata: Metadata = {
   description: `이 템에 이 기물이면 무슨 덱? 롤토체스(롤체, TFT) 시즌${season()} 덱 티어표, 덱 추천, 배치, 3신기를 최신 공략 영상과 실제 게임 전적으로 알려드려요.`,
   applicationName: SITE_NAME,
   robots: indexable() ? { index: true, follow: true } : { index: false, follow: false },
+  // 구글 서치 콘솔과 네이버 서치어드바이저 소유 확인(공개 값). 지우면 확인이 풀린다.
+  verification: {
+    google: 'TSxS6nBikoCdbfowo9SLNfZGPHywz8PiwUrwZtvHO-E',
+    other: { 'naver-site-verification': 'bd818d9f24ff4dc2e2589f3e02e015f99c17c2a6' },
+  },
   openGraph: { siteName: SITE_NAME, locale: 'ko_KR', type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
