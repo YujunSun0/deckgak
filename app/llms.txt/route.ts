@@ -32,7 +32,7 @@ export async function GET() {
 - [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
 
 ## 지금 뜨는 덱 (패치 ${guide} 공략 영상, 최근 ${RISE_DAYS}일 기준)
-${risingDecks(decks).map(({ deck, rise }) => `- [${deck.name}](${SITE_URL}/decks/${deck.id}): ${riseText(rise)}`).join('\n') || '- 아직 없음'}
+${risingDecks(decks).some((x) => x.rise.old) ? '새 패치 공략 영상이 아직 적어, "직전 패치 포함" 덱은 직전 패치 영상도 함께 셌다.\n' : ''}${risingDecks(decks).map(({ deck, rise }) => `- [${deck.name}](${SITE_URL}/decks/${deck.id}): ${riseText(rise)}`).join('\n') || '- 아직 없음'}
 
 ## 덱 (티어 순, 티어·등수는 ${stat} 패치 마스터 이상 전적)
 ${decks.slice(0, 60).map(line).join('\n')}

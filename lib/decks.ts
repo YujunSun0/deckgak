@@ -3,7 +3,7 @@ import recipeData from '@/data/recipes.json';
 import { costOf } from './info';
 import { cache } from 'react';
 import { currentPatch, patchList } from '@/src/patch.mjs';
-import { byRise, rise, rising } from './rising';
+import { rankRising } from './rising';
 import { popularName } from './deckname';
 import { spread } from '@/src/trend.mjs';
 import { db } from './db';
@@ -73,7 +73,7 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
     ...metas.map((m) => {
       const mine = videos.filter((d) => d.meta === m.id);
       return finish({
-        id: `m${m.id}`, name: popularName(mine.flatMap((d) => d.sources), patchNow(), m.name), carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
+        id: `m${m.id}`, name: popularName(mine.flatMap((d) => d.sources), patchNow(), popularName(mine.flatMap((d) => d.sources), patchList().at(-2) ?? '', m.name)), carry: m.carry, play_style: m.play_style, status: mine.length && mine.every((d) => d.status === 'expired') ? 'expired' : 'approved', final: m.final_board,
         sources: mine.flatMap((d) => d.sources).sort((a, b) => +b.published_at - +a.published_at), stat: { ...m, tier: m.late ? null : m.tier, spread: m.late || !m.places ? null : spread(m.places) } as unknown as Stat, buzz: 0, newest: 0, badges: [],
         meta: m.id, members: mine.map((d) => d.id), names: [m.name, ...mine.map((d) => d.name)], items: m.items, late: m.late, emblems: m.emblems,
       });
@@ -84,9 +84,8 @@ export const allDecks = cache(async (): Promise<Deck[]> => {
 
 // 지금 뜨는 덱: 지금 패치의 최근 공략 영상이 많은 순서.
 export function risingDecks(decks: Deck[], limit = 6) {
-  const patch = patchNow();
-  return decks.filter((d) => d.status === 'approved').map((deck) => ({ deck, rise: rise(deck.sources, patch) }))
-    .filter((x) => rising(x.rise)).sort((a, b) => byRise(a.rise, b.rise)).slice(0, limit);
+  const list = patchList(), patch = patchNow();
+  return rankRising(decks.filter((d) => d.status === 'approved'), patch, list.at(-2) ?? null, Date.now(), limit);
 }
 
 // 영상 덱 번호로 찾으면 그 영상이 붙은 덱이 나온다.

@@ -29,3 +29,14 @@ test('조회수는 만 단위로 줄인다', () => {
   assert.equal(viewsText(8_728), '8,728');
   assert.equal(riseText({ videos: 3, channels: 2, views: 120_000 }), '공략 영상 3개 · 2개 채널 · 조회 12만');
 });
+
+test('새 패치 덱이 모자라면 직전 패치까지 세고 표시한다', async () => {
+  const { rankRising } = await import('../lib/rising.ts');
+  const a = { id: 'a', sources: [s('a1', 'x', 1, '19.2'), s('a2', 'y', 1, '19.2')] };
+  const b = { id: 'b', sources: [s('b1', 'x', 2, '19.1c'), s('b2', 'y', 3, '19.1c'), s('b3', 'z', 3, '19.1c')] };
+  const c = { id: 'c', sources: [s('c1', 'x', 9, '19.1c'), s('c2', 'y', 9, '19.1c')] };
+  const r = rankRising([a, b, c], '19.2', '19.1c', now);
+  assert.deepEqual(r.map((x) => [x.deck.id, !!x.rise.old]), [['a', false], ['b', true]]);
+  const full = rankRising([a, b, c], '19.2', null, now);
+  assert.deepEqual(full.map((x) => x.deck.id), ['a']);
+});
