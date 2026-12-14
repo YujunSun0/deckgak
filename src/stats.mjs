@@ -6,14 +6,8 @@ import { readFileSync } from 'node:fs';
 
 const { champions } = JSON.parse(readFileSync(new URL('../data/terms.json', import.meta.url), 'utf8'));
 const real = new Set(champions.map((c) => c.name));
-export const MIN_GAMES = 100;
-
-export const adjusted = (avg, n) => (avg * n + 4.5 * 100) / (n + 100);
-export const tierOf = (avg, n) => {
-  if (n < MIN_GAMES) return null;
-  const a = adjusted(avg, n);
-  return a <= 4.2 ? 'S' : a <= 4.4 ? 'A' : a <= 4.6 ? 'B' : 'C';
-};
+import { MIN_GAMES, adjusted, tierOf } from './tier.mjs';
+export { MIN_GAMES, adjusted, tierOf };
 
 class Tally {
   n = 0; sum = 0; t4 = 0; w = 0; sub = new Map(); sets = new Map();

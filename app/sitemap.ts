@@ -3,7 +3,7 @@ import { allDecks } from '@/lib/decks';
 import { SITE_URL } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-const PAGES = ['', '/decks', '/decks?style=reroll', '/decks?style=8', '/decks?style=9', '/best', '/stats', '/stats?kind=item', '/stats?kind=trait', '/stats?kind=deck',
+const PAGES = ['', '/decks', '/faq', '/decks?style=reroll', '/decks?style=8', '/decks?style=9', '/best', '/stats', '/stats?kind=item', '/stats?kind=trait', '/stats?kind=deck',
   '/info', '/info?kind=item', '/info?kind=trait', '/info?kind=augment', '/patch', '/ranking', '/tools/builder', '/tools/odds', '/tools/smeech', '/tools/unlock'];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

@@ -28,6 +28,7 @@ export async function GET() {
 - [통계](${SITE_URL}/stats): 챔피언, 아이템, 시너지, 덱별 평균 등수와 픽률
 - [도감](${SITE_URL}/info): 챔피언, 아이템 조합법, 시너지, 증강
 - [패치노트](${SITE_URL}/patch): 최신 패치 요약
+- [자주 묻는 질문](${SITE_URL}/faq): 티어 기준, 공략 패치와 전적 패치, 지금 뜨는 덱 기준, 갱신 주기
 - [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
 
 ## 지금 뜨는 덱 (패치 ${guide} 공략 영상, 최근 ${RISE_DAYS}일 기준)
