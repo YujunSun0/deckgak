@@ -380,6 +380,13 @@ html.locked { overflow: hidden }
 .unlock { margin: 6px 0 0; font-size: .85rem; color: #f0cf83 }
 .unlock b { margin-right: 4px }
 .place-emblems { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px }
+.more { margin-top: 10px }
+.more > summary { color: var(--sub); font-size: .9rem; cursor: pointer; padding: 4px 0 }
+.more[open] > summary { margin-bottom: 8px }
+.go-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 10px }
+.go-chips > .sub:first-child { width: 100% }
+.holder .alt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px }
+.holder .alt .sub { margin-right: 4px; font-size: .8rem }
 @media (max-width: 760px) {
   .tiers { gap: 8px }
   .row { border-radius: 10px }
