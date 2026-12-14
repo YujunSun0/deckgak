@@ -7,7 +7,7 @@
 
 [사이트 바로가기](https://deckgak.vercel.app) · [유튜브](https://www.youtube.com/channel/UCus2rBBHsFAcC0pd-HwR3Cw) · [자주 묻는 질문](https://deckgak.vercel.app/faq)
 
-<img src="docs/images/home.png" alt="덱각 덱 찾기: 가진 템과 기물을 넣으면 갈 만한 덱을 추천" width="860">
+<img src="docs/images/finder.png" alt="덱각 덱 찾기: 가진 템과 기물을 넣으면 갈 만한 덱을 추천" width="860">
 
 <sub>덱 찾기: 가진 템과 기물을 넣으면 갈 만한 덱과 다음 행동을 알려줍니다. (라이엇 확인 후 공개 예정)</sub>
 
