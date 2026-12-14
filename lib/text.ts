@@ -6,7 +6,8 @@ export const josa = (word: string, a: string, b: string) => {
 };
 // 가는 조건 요약을 문장으로. "~때"로 끝나면 "~때 가요.", 아니면 "가는 조건: ~."
 export function routeText(summary: string) {
-  const t = summary.trim().replace(/[.。]$/, '');
+  // "~때 진입", "~때 간다"처럼 끝나도 "~때 가요"로 맞춘다.
+  const t = summary.trim().replace(/[.。]$/, '').replace(/때\s*(진입|진입한다|간다|가기|가세요|가요)$/, '때');
   if (!t) return '';
   return /때$/.test(t) ? `${t} 가요.` : `가는 조건: ${t}.`;
 }

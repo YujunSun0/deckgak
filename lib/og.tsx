@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const OG_SIZE = { width: 1200, height: 630 };
-const COST: Record<number, string> = { 1: '#8f99ad', 2: '#35b36a', 3: '#4391ea', 4: '#c15ee2', 5: '#efb52e', 7: '#5ce1ff' };
-const TIER: Record<string, string> = { S: '#ff6b5e', A: '#ffb24d', B: '#62b0ff', C: '#93a0bf' };
-const font = () => readFile(join(process.cwd(), 'assets/fonts/Pretendard-Bold.otf'));
+export const COST: Record<number, string> = { 1: '#8f99ad', 2: '#35b36a', 3: '#4391ea', 4: '#c15ee2', 5: '#efb52e', 7: '#5ce1ff' };
+export const TIER: Record<string, string> = { S: '#ff6b5e', A: '#ffb24d', B: '#62b0ff', C: '#93a0bf' };
+export const font = () => readFile(join(process.cwd(), 'assets/fonts/Pretendard-Bold.otf'));
 
 type Card = { title: string; line: string; tier?: string | null; units?: { icon?: string; cost: number; name: string }[]; foot: string };
 
