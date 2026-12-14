@@ -9,6 +9,12 @@ export const SITE_URL = (process.env.SITE_URL ?? 'https://deckgak.vercel.app').r
 export const indexable = () =>
   process.env.SITE_INDEX !== '0' && process.env.VERCEL_ENV !== 'preview' && process.env.NODE_ENV === 'production';
 export const SITE_NAME = '덱각';
+export const YOUTUBE_URL = 'https://www.youtube.com/channel/UCus2rBBHsFAcC0pd-HwR3Cw';
+// 사이트와 유튜브 채널이 같은 운영자임을 검색엔진에 알린다(홈에 넣음).
+export const siteLd = () => ({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/apple-icon`, sameAs: [YOUTUBE_URL] },
+  { '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: SITE_NAME, url: SITE_URL, inLanguage: 'ko', publisher: { '@id': `${SITE_URL}/#org` } },
+] });
 export const season = () => (currentPatch() ?? '').split('.')[0] || '19';
 
 // 페이지 제목과 설명. 사람들은 "롤토체스"와 "롤체"를 반반 써서 둘 다 넣는다(docs/05-알리기.md).

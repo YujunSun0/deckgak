@@ -7,6 +7,7 @@ import { DeckCard } from '@/components/ui';
 import { allDecks, byNewest, byTier, statPatch, when } from '@/lib/decks';
 import { nextPatch } from '@/lib/notes';
 import { finderData, recommendOn } from '@/lib/recommend';
+import { jsonLd, siteLd } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { alternates: { canonical: '/' } };
@@ -17,6 +18,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
   const fresh = decks.filter((d) => d.status === 'approved' && d.sources.length > 0 && Date.now() - d.newest <= 86_400_000).sort(byNewest);
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(siteLd())} />
       <div className="head hero"><h1>지금 무슨 덱 각이지?</h1><Link href="/patch">{next ? `다음 패치 ${next.patch} · ${next.dday}` : '패치노트'}</Link></div>
       {recommendOn() && <Finder {...finderData(decks)} initial={text} />}
       <Rising decks={decks} />
