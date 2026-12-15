@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Black_Han_Sans } from 'next/font/google';
 import Link from 'next/link';
 import { Nav, type Menu } from '@/components/nav';
@@ -58,6 +59,7 @@ export default function Layout({ children, modal }: { children: React.ReactNode;
         </footer>
         {modal}
         <Tips />
+        <Analytics />
       </body>
     </html>
   );
