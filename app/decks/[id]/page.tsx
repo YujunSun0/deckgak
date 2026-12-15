@@ -3,7 +3,10 @@ import { DeckDetail } from '@/components/deck-detail';
 import { findDeck } from '@/lib/decks';
 import { deckDescription, jsonLd, pageMeta, season, SITE_NAME, SITE_URL } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+// 덱 페이지는 처음 방문 때 만들어 10분 동안 저장해 두고 그대로 보낸다(ISR).
+// 매번 DB를 읽어 그리면 휴대폰에서 첫 화면(LCP)이 늦었다. 덱 자료는 하루 몇 번만 바뀐다.
+export const revalidate = 600;
+export async function generateStaticParams() { return []; }
 type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const d = await findDeck((await params).id);

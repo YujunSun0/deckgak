@@ -5,6 +5,7 @@ import { DeckFlow } from '@/components/deck-flow';
 import { Carousel } from '@/components/carousel';
 import { boardsOf, carouselOf, tipsOf } from '@/lib/panel';
 import { PlaceTips } from '@/components/fold';
+import { LazyFold } from '@/components/lazy-fold';
 import { routeText } from '@/lib/text';
 import { buildUps, coreItems, goRoutes, stepPlan } from '@/lib/digest';
 import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
@@ -15,6 +16,7 @@ function gather<K extends keyof Lists>(sources: Source[], key: K) {
   return sources.flatMap((source) => (source.detail[key] as Lists[K][number][]).map((row) => ({ row })));
 }
 
+const levelOf = (b: { level: number | null }) => (b.level ? `${b.level}레벨` : '최종');
 const stageOf = (b: { kind: string; level: number | null }) => `${b.kind === '중반' ? '중반' : '초반'}${b.level ? ` ${b.level}레벨` : ''}`;
 const sourceRow = (x: Source) => <li key={x.video_id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">YouTube · {x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>;
 
@@ -27,7 +29,9 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
   const goPick = goRoutes(d.sources), core = coreItems(d.sources), plan = stepPlan(d.sources);
   const build = buildUps(early.map((b) => b.row)), buildTop = [...build.top].sort((a, b) => +b.kind.startsWith('초반') - +a.kind.startsWith('초반'));
   const videos = [...new Map(d.sources.map((x) => [x.video_id, x])).values()];
-  const more = (n: number, what: string, body: React.ReactNode) => n > 0 && <details className="more"><summary>{what} {n}개 더 보기</summary>{body}</details>;
+  const more = (n: number, what: string, body: React.ReactNode) => n > 0 && <LazyFold className="more" summary={`${what} ${n}개 더 보기`}>{body}</LazyFold>;
+  // 추천 배치는 레벨마다 영상끼리 가장 겹치는 배치 하나만 펼친다.
+  const said = buildUps(spoken.map((b) => ({ ...b.row, kind: levelOf(b.row) }))), saidTop = [...said.top].sort((x, y) => (x.level ?? 99) - (y.level ?? 99));
   const goRow = (row: (typeof go)[number]['row'], i: number) => (
     <li key={i}>
       <p>{row.summary}</p>
@@ -138,7 +142,10 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
           {more(core.rest.length, '영상 한 곳만 말한 챔피언', <div className="grid small">{core.rest.map(coreCard)}</div>)}
         </section>
       )}
-      {spoken.length > 0 && <details className="fold"><summary><h2>추천 배치</h2></summary>{boardRows(spoken.map((b) => b.row), (b) => (b.level ? `${b.level}레벨` : '최종'))}</details>}
+      {spoken.length > 0 && <LazyFold className="fold" summary={<h2>추천 배치</h2>}>
+        {boardRows(saidTop, levelOf)}
+        {more(said.rest.length, '다른 영상 배치', boardRows(said.rest, levelOf))}
+      </LazyFold>}
       {early.length > 0 && <section>
         <h2>초중반 빌드업</h2>
         {boardRows(buildTop, stageOf)}
@@ -150,8 +157,8 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
         {stepList(plan.main.detail.steps)}
         {more(plan.rest.length, '다른 영상 운영 순서', plan.rest.map((x) => <div key={x.video_id}><p className="sub">{x.channel}</p>{stepList(x.detail.steps)}</div>))}
       </details>}
-      {augs.length > 0 && <details className="fold"><summary><h2>증강</h2></summary><ul className="plain">{augs.map(({ row }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}</li>)}</ul></details>}
-      {moves.length > 0 && <details className="fold"><summary><h2>아이템 옮기기</h2></summary><ul className="plain">{moves.map(({ row }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /></li>)}</ul></details>}
+      {augs.length > 0 && <LazyFold className="fold" summary={<h2>증강</h2>}><ul className="plain">{augs.map(({ row }, i) => <li key={i}><span className={`badge${row.recommend ? ' hot' : ''}`}>{row.recommend ? '추천' : '피하기'}</span> <Named name={row.name} />{row.reason && <span className="sub">{row.reason} </span>}</li>)}</ul></LazyFold>}
+      {moves.length > 0 && <LazyFold className="fold" summary={<h2>아이템 옮기기</h2>}><ul className="plain">{moves.map(({ row }, i) => <li key={i}>{row.when}: <Named name={row.from} />→ <Named name={row.to} /></li>)}</ul></LazyFold>}
       {d.sources.length > 0 && <section>
         <h2>출처</h2>
         <ul className="plain">{videos.slice(0, 3).map(sourceRow)}</ul>
