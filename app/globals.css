@@ -315,6 +315,34 @@ html.locked { overflow: hidden }
 @keyframes rise { from { opacity: 0; transform: translateY(16px) } }
 @keyframes sheet { from { transform: translateY(100%) } }
 @keyframes shine { to { background-position: -200% 0 } }
+.sk { display: block; flex: none; max-width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--card) 25%, var(--up) 50%, var(--card) 75%) 0 0 / 200% 100%; animation: shine 1.4s ease-in-out infinite }
+.sk-card .sk, .sk-table .sk { background-color: var(--up); background-image: linear-gradient(90deg, var(--up) 25%, #29345a 50%, var(--up) 75%) }
+.sk-page { padding-top: 8px; animation: fade .3s ease-out .15s both }
+.sk-page > div > * + * { margin-top: 12px }
+.sk-head { display: grid; gap: 10px; margin-bottom: 22px }
+.sk-gap { display: grid; gap: 10px; margin: 26px 0 14px }
+.sk-line { display: flex; align-items: center; gap: 10px }
+.sk-chips { display: flex; gap: 6px; flex-wrap: wrap }
+.sk-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.sk-card + .sk-card { margin-top: 14px }
+.sk-cond { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line) }
+.sk-in { display: grid; gap: 12px; padding: 14px }
+.sk-units { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 520px }
+.sk-units .sk { aspect-ratio: 1 }
+.sk-numbers { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 18px }
+.sk-numbers > div { display: grid; gap: 6px }
+.sk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 14px }
+.sk-table { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card) }
+.sk-row { display: grid; grid-template-columns: 32px 1fr 48px 56px; align-items: center; gap: 12px; padding: 12px 14px }
+.sk-row + .sk-row { border-top: 1px solid var(--line) }
+.sk-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px }
+.sk-grow { flex: 1; display: grid; gap: 8px }
+.sk-board { padding: 16px; display: grid }
+.sk-hexes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 520px; margin: 0 auto; width: 92%; translate: -3.5% 0 }
+.sk-hexes:nth-child(even) { translate: 3.5% 0 }
+.sk-hexes + .sk-hexes { margin-top: -2% }
+.sk-hexes .sk { aspect-ratio: .9; border-radius: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%) }
+@media (prefers-reduced-motion: reduce) { .sk, .bone { animation: none } .sk-page { animation: none } }
 .to-hits { display: none }
 @media (max-width: 860px) {
   .to-hits { display: block; position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9; border-radius: 30px; padding: 12px 22px; white-space: nowrap; box-shadow: 0 8px 24px #000a }

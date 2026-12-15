@@ -7,6 +7,7 @@ import { search } from '@/src/parse';
 import { HexBoard } from './hex-board';
 import { Carousel } from './carousel';
 import { inner } from './press';
+import { PanelSkeleton } from './skeleton';
 
 const cache = new Map<string, Promise<PanelData>>();
 function load(id: string) {
@@ -40,7 +41,7 @@ export function Fold({ id, name, className, children }: { id: string; name: stri
       <div className="fold-body" id={panel} inert={!open}><div>
         {bad ? <p className="notice">불러오지 못했어요. <button type="button" className="link" onClick={fetchData}>다시 시도</button></p>
           : data ? <Panel id={id} data={data} shut={shut} />
-            : <div className="fold-in" role="status" aria-label="불러오는 중">{open && <div className="bone" style={{ height: 340 }} />}</div>}
+            : <div className="fold-in" role="status" aria-label="불러오는 중">{open && <PanelSkeleton />}</div>}
       </div></div>
     </article>
   );
