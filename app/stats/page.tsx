@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
+import { DataNotice } from '@/components/data-notice';
 import { Filter, one, type Query } from '@/components/filter';
 import { Icon, Tier, Units } from '@/components/ui';
 import { db } from '@/lib/db';
@@ -75,6 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         {general && <Filter path="/stats" q={q} name="band" label="구간" options={[['', '마스터 이상'], ['d', '다이아 이상']]} />}
         {general && patches.length > 1 && <Filter path="/stats" q={q} name="patch" label="패치" options={patches.map((p) => [p === latest ? '' : p, p])} />}
       </div>
+      <DataNotice />
       {general && total && <p className="sub">패치 {patch} · {BAND[band]} 유저가 참여한 {Number(total.extra.games).toLocaleString()}게임 · {when(total.calculated_at)} 집계 · 100판 미만은 흐리게 표시{kind === 'trait' ? ' · 숫자는 시너지에 속한 기물 수' : kind === 'unit' && cost === 7 ? ' · 7코는 늦게 나와서 성적이 높게 보여요' : ''}</p>}
       {general && (rows.length && total ? (
         <div className="scroll">

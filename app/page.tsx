@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DataNotice } from '@/components/data-notice';
 import { one, type Query } from '@/components/filter';
 import { Finder } from '@/components/finder';
 import { Rising } from '@/components/rising';
@@ -25,6 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Que
       <section>
         <div className="head"><h2>덱 티어표</h2><Link href="/decks">모두 보기</Link></div>
         {tiers[0] ? <p className="sub">패치 {await statPatch()} · 실제 게임에서 많이 쓰는 덱 · {when(tiers[0].stat!.calculated_at)} 집계</p> : <p className="sub">티어를 매길 전적이 아직 부족해요.</p>}
+        <DataNotice />
         <TierTable decks={tiers} />
       </section>
       {fresh.length > 0 && (
