@@ -17,6 +17,15 @@ test('핵심 템은 챔피언마다 많이 나온 3개와 대체템으로 묶는
   assert.deepEqual(r.rest.map((x) => x.champion), ['문도 박사']);
 });
 
+test('캐리와 덱 이름 챔피언은 한 곳만 말해도 맨 앞에, 재료는 3신기에서 뺀다', () => {
+  const r = coreItems([
+    src('a', { core_items: [{ champion: '그웬', items: ['푸른 파수꾼'] }, { champion: '징크스', items: ['구인수의 격노검', '곡궁'] }] }),
+    src('b', { core_items: [{ champion: '그웬', items: ['이온 충격기'] }, { champion: '알리스타', items: ['거인의 허리띠'] }] }),
+  ], { keep: ['징크스'], parts: new Set(['곡궁', '거인의 허리띠']) });
+  assert.deepEqual(r.main.map((x) => [x.champion, x.best, x.other]), [['징크스', ['구인수의 격노검'], ['곡궁']], ['그웬', ['푸른 파수꾼', '이온 충격기'], []]]);
+  assert.deepEqual(r.rest, []);
+});
+
 test('한 영상에서 같은 챔피언이 두 번 나와도 한 번만 센다', () => {
   const r = coreItems([src('a', { core_items: [{ champion: '잭스', items: ['피바라기'] }, { champion: '잭스', items: ['피바라기', '거인의 결의'] }] })]);
   assert.deepEqual(r.main.map((x) => [x.videos, x.best]), [[1, ['피바라기', '거인의 결의']]]);

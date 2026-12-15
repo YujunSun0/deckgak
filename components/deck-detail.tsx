@@ -6,6 +6,7 @@ import { Carousel } from '@/components/carousel';
 import { boardsOf, carouselOf, tipsOf } from '@/lib/panel';
 import { PlaceTips } from '@/components/fold';
 import { LazyFold } from '@/components/lazy-fold';
+import recipeData from '@/data/recipes.json';
 import { routeText } from '@/lib/text';
 import { buildUps, coreItems, goRoutes, stepPlan } from '@/lib/digest';
 import { ago, BAND, goldOf, LATE, mainLevel, num, pct, planOf, statPatch, when, type Deck, type Detail, type Source } from '@/lib/decks';
@@ -16,6 +17,10 @@ function gather<K extends keyof Lists>(sources: Source[], key: K) {
   return sources.flatMap((source) => (source.detail[key] as Lists[K][number][]).map((row) => ({ row })));
 }
 
+// 조합 재료. 핵심 템의 3신기에는 완성 아이템만 넣는다.
+const PARTS = new Set(Object.values(recipeData as unknown as Record<string, string[]>).flat());
+// 캐리와 덱 이름에 나오는 챔피언. 핵심 템에서 영상 수와 상관없이 맨 앞에 둔다.
+const keepOf = (d: Deck) => [...new Set([d.carry, ...d.sources.flatMap((s) => s.detail.core_items.map((r) => r.champion)).filter((c) => d.name.includes(c))].filter((c): c is string => !!c))];
 const levelOf = (b: { level: number | null }) => (b.level ? `${b.level}레벨` : '최종');
 const stageOf = (b: { kind: string; level: number | null }) => `${b.kind === '중반' ? '중반' : '초반'}${b.level ? ` ${b.level}레벨` : ''}`;
 const sourceRow = (x: Source) => <li key={x.video_id}><a href={`https://www.youtube.com/watch?v=${x.video_id}`} target="_blank" rel="noopener">{x.title}</a> <span className="sub">YouTube · {x.channel} · {ago(+x.published_at)} · 패치 {x.patch ?? '확인 중'}</span></li>;
@@ -26,7 +31,7 @@ export async function DeckDetail({ deck: d }: { deck: Deck }) {
   const steps = gather(d.sources, 'steps'), augs = gather(d.sources, 'augments'), moves = gather(d.sources, 'item_moves'), boards = gather(d.sources, 'boards');
   const early = boards.filter((b) => b.row.kind !== '최종'), spoken = boards.filter((b) => b.row.kind === '최종');
   // 영상이 많으면 같은 말이 반복돼 페이지가 길어진다. 겹치는 것만 펼치고 나머지는 접는다.
-  const goPick = goRoutes(d.sources), core = coreItems(d.sources), plan = stepPlan(d.sources);
+  const goPick = goRoutes(d.sources), core = coreItems(d.sources, { keep: keepOf(d), parts: PARTS }), plan = stepPlan(d.sources);
   const build = buildUps(early.map((b) => b.row)), buildTop = [...build.top].sort((a, b) => +b.kind.startsWith('초반') - +a.kind.startsWith('초반'));
   const videos = [...new Map(d.sources.map((x) => [x.video_id, x])).values()];
   const more = (n: number, what: string, body: React.ReactNode) => n > 0 && <LazyFold className="more" summary={`${what} ${n}개 더 보기`}>{body}</LazyFold>;

@@ -15,21 +15,23 @@ function tally(lists: string[][]) {
   return [...n].sort((a, b) => b[1] - a[1]);
 }
 
-// 핵심 템: 챔피언마다 영상에서 가장 많이 나온 3개를 3신기로, 나머지는 대체템으로 둔다.
-// 영상 두 곳 이상이 말한 챔피언만 펼치고, 한 곳만 말한 챔피언은 접는다.
-export function coreItems(sources: { detail: Pick<DigestSource["detail"], "core_items"> }[]) {
+// 핵심 템: 챔피언마다 영상에서 가장 많이 나온 완성 아이템 3개를 3신기로, 나머지는 대체템으로 둔다.
+// 조합 재료(parts)는 3신기에 넣지 않고 대체템 뒤에 둔다.
+// 캐리와 덱 이름의 챔피언(keep)은 늘 맨 앞에 펼친다. 나머지는 영상 두 곳 이상이 말해야 펼치고, 한 곳만 말하면 접는다.
+export function coreItems(sources: { detail: Pick<DigestSource["detail"], "core_items"> }[], { keep = [], parts = new Set() }: { keep?: string[]; parts?: Set<string> } = {}) {
   const by = new Map<string, string[][]>();
   for (const s of sources) {
     const mine = new Map<string, string[]>();
     for (const r of s.detail.core_items) mine.set(r.champion, [...(mine.get(r.champion) ?? []), ...r.items.filter((i) => !radiant(i))]);
     for (const [c, items] of mine) if (items.length) by.set(c, [...(by.get(c) ?? []), items]);
   }
+  const rank = (c: string) => { const i = keep.indexOf(c); return i < 0 ? keep.length : i; };
   const all = [...by].map(([champion, lists]) => {
-    const ranked = tally(lists);
-    return { champion, videos: lists.length, best: ranked.slice(0, 3).map(([n]) => n), other: ranked.slice(3).map(([n]) => n) };
-  }).sort((a, b) => b.videos - a.videos);
-  const main = all.filter((x) => x.videos >= 2);
-  return main.length ? { main, rest: all.filter((x) => x.videos < 2) } : { main: all, rest: [] };
+    const ranked = tally(lists).map(([n]) => n), done = ranked.filter((n) => !parts.has(n));
+    return { champion, videos: lists.length, best: done.slice(0, 3), other: [...done.slice(3), ...ranked.filter((n) => parts.has(n))] };
+  }).filter((x) => x.best.length).sort((a, b) => rank(a.champion) - rank(b.champion) || b.videos - a.videos);
+  const main = all.filter((x) => x.videos >= 2 || keep.includes(x.champion));
+  return main.length ? { main, rest: all.filter((x) => !main.includes(x)) } : { main: all, rest: [] };
 }
 
 // 이러면 간다: 여러 영상이 같이 말한 조건(챔피언, 아이템, 증강)을 세고,
