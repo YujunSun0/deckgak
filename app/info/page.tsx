@@ -1,11 +1,12 @@
 import { Filter, one, type Query } from '@/components/filter';
 import { Icon } from '@/components/ui';
-import recipes from '@/data/recipes.json';
+import { Fragment } from 'react';
 import { details } from '@/lib/details';
 import { info } from '@/lib/info';
 import { search } from '@/src/parse';
 import { pageMeta, season } from '@/lib/seo';
-import { GROUPS, groupOf, parseStat, STATS, statText, statValue, type Stat } from '@/lib/item-groups';
+import { chipOn, groupLabel, GROUPS, STATS, statList, statValue, type Stat } from '@/lib/item-groups';
+import { ITEMS, made } from '@/lib/item-list';
 
 const ABOUT: Record<string, string> = { unit: '챔피언 스킬과 코스트', item: '아이템 조합법과 효과', trait: '시너지 효과와 단계', augment: '증강 효과' };
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
@@ -14,9 +15,6 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     `롤토체스(롤체) 시즌${season()} ${ABOUT[kind]}을 한곳에서 찾아보세요.`);
 }
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', augment: '증강' };
-const made = recipes as Record<string, string[]>;
-const PARTS = new Set(Object.values(made).flat());
-const ITEMS = info.items.map((x) => ({ ...x, group: groupOf(x, made, PARTS, details.items[x.name]?.text), stats: parseStat(details.items[x.name]?.stat ?? '') }));
 const ORDER = GROUPS.map(([g]) => g);
 const SORTS: [string, string][] = [['', '기본'], ['name', '이름순']];
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
@@ -52,20 +50,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         return l.length ? <section key={c}><h2>{c}코스트</h2><div className="grid small">{l.map((x) => <div className="card holder" key={x.name}><Icon kind="unit" name={x.name} size={44} /><div><strong>{x.name}</strong>{(details.champions[x.name] ?? []).map((k, i) => <div key={i}><p className="sub">{k.traits.join(' · ')}</p><p className="skill">{k.skill}</p>{k.unlock && <p className="unlock"><b>해금</b> {k.unlock}</p>}</div>)}</div></div>)}</div></section> : null;
       })}
       {kind === 'trait' && <div className="grid">{traits.map((x) => { const d = details.traits[x.name]; return <div className="card holder" key={x.name}><Icon kind="trait" name={x.name} size={44} /><div><strong>{x.name}</strong><p className="sub lines-text">{d?.text}</p>{d?.steps.filter((t) => t[1]).map((t) => <p className="step" key={t[0]}><b>{t[0]}</b> {t[1]}</p>)}<div className="icons">{info.champions.filter((c) => details.champions[c.name]?.some((k) => k.traits.includes(x.name))).map((c) => <Icon key={c.name} kind="unit" name={c.name} size={32} />)}</div></div></div>; })}</div>}
-      {kind === 'item' && sections.map(([label, list]) => <section key={label || 'all'}>{label && <h2>{label} <small>{list.length}개</small></h2>}<div className="grid small">{list.map((x) => <ItemCard key={x.name} x={x} stat={stat} />)}</div></section>)}
+      {kind === 'item' && sections.map(([label, list]) => <section key={label || 'all'}>{label && <h2>{label} <small>{list.length}개</small></h2>}<div className="grid small">{list.map((x) => <ItemCard key={x.name} x={x} stat={stat} tag={!label} />)}</div></section>)}
       {kind === 'augment' && <div className="grid small">{augs.map((x) => <div className="card holder" key={x.name}><Icon kind="augment" name={x.name} size={44} /><div><strong>{x.name}</strong><p className="sub">{x.text}</p></div></div>)}</div>}
     </>
   );
 }
 
-function ItemCard({ x, stat }: { x: (typeof ITEMS)[number]; stat: Stat | '' }) {
-  const d = details.items[x.name];
+// 롤체지지 가이드처럼: 위에는 그림·이름·조합, 가운데 능력치 칩, 아래에 흐린 설명.
+function ItemCard({ x, stat, tag }: { x: (typeof ITEMS)[number]; stat: Stat | ''; tag: boolean }) {
+  const d = details.items[x.name], chips = statList(d?.stat), parts = made[x.name];
   return (
-    <div className="card holder"><Icon kind="item" name={x.name} size={44} /><div>
-      <strong>{x.name}</strong>
-      {stat ? <p className="stat-hi">{statText(stat, x.stats)}</p> : d?.stat && <p className="sub">{d.stat}</p>}
-      {made[x.name] && <p className="sub">{made[x.name].join(' + ')}</p>}
-      {d && <p className="sub lines-text">{d.text}</p>}
-    </div></div>
+    <div className="card item-card">
+      {tag && <span className="item-tag">{groupLabel(x.group)}</span>}
+      <div className="item-top">
+        <Icon kind="item" name={x.name} size={40} />
+        <div><strong>{x.name}</strong>
+          {parts && <span className="recipe" aria-label={`조합: ${parts.join(' + ')}`}>{parts.map((n, i) => <Fragment key={i}>{i > 0 && '+'}<Icon kind="item" name={n} size={20} /></Fragment>)}</span>}
+        </div>
+      </div>
+      {!!chips.length && <ul className="stat-chips">{chips.map((c) => <li key={c} className={chipOn(stat, c) ? 'on' : undefined}>{c}</li>)}</ul>}
+      {d?.text && <p className="item-text lines-text">{d.text}</p>}
+    </div>
   );
 }

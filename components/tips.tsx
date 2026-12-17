@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 type Img = { name: string; icon?: string };
 export type Tip = {
-  icon?: string; cost?: number; text?: string; sub?: string; stat?: string | null; items?: Img[]; steps?: [number, string][];
+  icon?: string; cost?: number; text?: string; sub?: string; stat?: string | null; stats?: string[]; items?: Img[]; steps?: [number, string][];
   skills?: { traits: Img[]; skill: string; text: string; mana: string | null; unlock: string | null }[];
   decks?: { id: string; name: string; tier: string | null }[];
   changed?: { patch: string; lines: string[] }[];
@@ -92,6 +92,7 @@ export function Tips() {
         {tip.icon && <img src={tip.icon} alt="" className={unit ? `icon unit cost${tip.cost}` : 'icon'} width={44} height={44} />}
         <div><strong>{name}</strong>{unit && <small>{tip.cost}코스트{tip.stat ? ` · ${tip.stat}` : ''}</small>}{tip.sub && <small>{tip.sub}</small>}</div>
       </div>
+      {!!tip.stats?.length && <ul className="stat-chips tip-stats">{tip.stats.map((c) => <li key={c}>{c}</li>)}</ul>}
       {tip.skills?.map((s, i) => (
         <div key={i} className="tip-skill">
           <div className="tip-tags">{s.traits.map((t) => <span key={t.name}>{t.icon && <img src={t.icon} alt="" width={16} height={16} />}{t.name}</span>)}</div>

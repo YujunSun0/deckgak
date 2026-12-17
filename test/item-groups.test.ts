@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupOf, parseStat, statText, statValue } from '../lib/item-groups.ts';
+import { groupOf, parseStat, chipOn, statList, statValue } from '../lib/item-groups.ts';
 
 const recipes = { '피바라기': ['B.F. 대검', '음전자 망토'] };
 const parts = new Set(['B.F. 대검', '음전자 망토']);
@@ -24,6 +24,9 @@ test('능력치를 읽어 칸별 값과 글을 만든다', () => {
   assert.equal(statValue('ad', s), 15);
   assert.equal(statValue('tank', s), 50);
   assert.equal(statValue('crit', s), 0);
-  assert.equal(statText('tank', s), '마법 저항력 +20 · 체력 +300');
-  assert.equal(statText('ap', s), '주문력 +15%');
+  const chips = statList('공격력 +15% · 체력 +300 · 마나 재생 +1');
+  assert.deepEqual(chips, ['공격력 +15%', '체력 +300', '마나 재생 +1']);
+  assert.deepEqual(chips.map((c) => chipOn('tank', c)), [false, true, false]);
+  assert.equal(chipOn('mana', '마나 재생 +1'), true);
+  assert.equal(chipOn('', '공격력 +15%'), false);
 });

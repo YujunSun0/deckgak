@@ -25,7 +25,10 @@ export function statValue(stat: Stat, s: Record<string, number>) {
   if (stat === 'tank') return (s['체력'] ?? 0) / 10 + (s['방어력'] ?? 0) + (s['마법 저항력'] ?? 0) + (s['내구력'] ?? 0);
   return s[{ ad: '공격력', ap: '주문력', as: '공격 속도', crit: '치명타', mana: '마나 재생' }[stat]] ?? 0;
 }
-// 그 칸에 해당하는 능력치만 글로 보여 준다.
-export const statText = (stat: Stat, s: Record<string, number>) => Object.entries(s)
-  .filter(([k]) => (stat === 'tank' ? TANK.includes(k) : k === { ad: '공격력', ap: '주문력', as: '공격 속도', crit: '치명타', mana: '마나 재생' }[stat]))
-  .map(([k, v]) => `${k} +${v}${['체력', '방어력', '마법 저항력', '마나 재생'].includes(k) ? '' : '%'}`).join(' · ');
+// 능력치 칸에 들어가는 능력치 이름들.
+export const statKeys = (stat: Stat) => (stat === 'tank' ? TANK : [{ ad: '공격력', ap: '주문력', as: '공격 속도', crit: '치명타', mana: '마나 재생' }[stat]]);
+// "공격력 +15% · 주문력 +15%" → ['공격력 +15%', '주문력 +15%']
+export const statList = (s?: string | null) => (s ?? '').split(' · ').map((x) => x.trim()).filter(Boolean);
+// 칩 하나("체력 +300")가 고른 능력치 칸에 들어가는지.
+export const chipOn = (stat: Stat | '', chip: string) => !!stat && statKeys(stat).includes(chip.replace(/ \+.*/, ''));
+export const groupLabel = (g: Group) => GROUPS.find(([k]) => k === g)![1];

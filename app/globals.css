@@ -7,6 +7,8 @@
   --c1: #8f99ad; --c2: #35b36a; --c3: #4391ea; --c4: #c15ee2; --c5: #efb52e; --c7: linear-gradient(135deg, #e6fbff 0%, #5ce1ff 22%, #4f7bff 45%, #b9a5ff 62%, #7df3ff 80%, #f3e9ff 100%);
 }
 * { box-sizing: border-box }
+/* 글씨 크기 기준: 본문 14px, 보조 .9rem(12.6px), 작은 글씨 .85rem 이상. 휴대폰과 PC가 같다. */
+html { font-size: 14px }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.6 "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere }
 a { color: inherit; text-underline-offset: 3px }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; border-radius: 4px }
@@ -81,7 +83,17 @@ footer.wrap a { color: var(--sub); text-decoration: underline }
 .badge.hot { color: var(--key); border-color: var(--key) }
 .data-notice { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 10px; padding: 9px 12px; border: 1px solid #6b5a24; border-radius: 10px; background: #2a2413; color: #e9dcb4; font-size: .88rem }
 .data-notice::before { content: 'i'; flex: none; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #f0cf83; color: #2a2413; font: 700 .72rem/1 serif }
-.stat-hi { margin: 2px 0; color: #f0cf83; font-weight: 700; font-size: .9rem }
+/* 도감 아이템 카드 */
+.item-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px }
+.item-top { display: flex; gap: 10px; align-items: center; padding-right: 44px }
+.item-top strong { display: block; font-size: 1.05rem; line-height: 1.3 }
+.recipe { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; color: var(--sub); font-size: .85rem }
+.recipe .icon { border-radius: 4px }
+.item-tag { position: absolute; top: -1px; right: -1px; padding: 2px 9px; border-radius: 0 14px 0 9px; background: var(--up); border: 1px solid var(--line); color: var(--sub); font-size: .8rem }
+.stat-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px }
+.stat-chips li { padding: 1px 8px; border-radius: 6px; background: var(--up); font-size: .85rem; font-variant-numeric: tabular-nums }
+.stat-chips li.on { background: #3a3218; color: #f0cf83; font-weight: 700 }
+.item-text { margin: 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--sub); font-size: .9rem; line-height: 1.55 }
 .notice { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 14px 0 }
 
 /* 티어표 */
@@ -114,7 +126,7 @@ footer.wrap a { color: var(--sub); text-decoration: underline }
 button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: none }
 
 /* 말풍선 */
-.tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .85rem; line-height: 1.5 }
+.tip { position: fixed; z-index: 20; width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; padding: 14px 16px; background: #080c1a; border: 1px solid #4a5a8f; border-radius: 12px; box-shadow: 0 12px 32px #000a; font-size: .9rem; line-height: 1.5 }
 /* 마우스로 볼 때는 말풍선이 뒤의 그림을 막지 않는다 */
 .tip:not(.touch) { pointer-events: none }
 .tip.touch { max-height: 70dvh }
@@ -130,6 +142,7 @@ button[data-tip] { cursor: pointer; -webkit-touch-callout: none; user-select: no
 .syn { margin-top: 8px }
 .syn b { color: var(--key) }
 .tip-text { white-space: pre-line; color: #d3daef }
+.tip-stats { margin-top: 10px }
 .tip-steps { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px }
 .tip-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 8px }
 .tip-steps b { text-align: center; background: var(--up); border-radius: 5px; align-self: start }
@@ -462,7 +475,7 @@ html.locked { overflow: hidden }
   .units .pick .row-name { font-size: 10px }
 }
 @media (max-width: 640px) {
-  html { font-size: 14px; --k: .82 }
+  html { --k: .82 }
   .pick .icon, .chip .icon { --k: 1 }
   .hex { width: 56px; height: 62px }
   .hex img { width: 51px; height: 57px }

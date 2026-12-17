@@ -8,6 +8,8 @@ import { allDecks, byTier, statPatch } from '@/lib/decks';
 import { details } from '@/lib/details';
 import { sameUnit } from '@/src/names.mjs';
 import { costOf, iconOf, info } from '@/lib/info';
+import { groupLabel, statList } from '@/lib/item-groups';
+import { groupByName } from '@/lib/item-list';
 
 export const dynamic = 'force-dynamic';
 // 말풍선 내용 전체. 화면에서 처음 필요할 때 한 번만 받는다.
@@ -32,7 +34,8 @@ export async function GET() {
   }
   for (const { name } of info.items) {
     const d = details.items[name];
-    out[`item:${name}`] = { icon: iconOf('item', name), text: d?.text, sub: d?.stat, items: (made[name] ?? []).map((n) => ({ name: n, icon: iconOf('item', n) })) };
+    const g = groupByName.get(name);
+    out[`item:${name}`] = { icon: iconOf('item', name), text: d?.text, sub: g && groupLabel(g), stats: statList(d?.stat), items: (made[name] ?? []).map((n) => ({ name: n, icon: iconOf('item', n) })) };
   }
   for (const { name } of info.traits) out[`trait:${name}`] = { icon: iconOf('trait', name), text: details.traits[name]?.text, steps: details.traits[name]?.steps.filter((x) => x[1]) };
   for (const a of info.augments) out[`augment:${a.name}`] = { icon: iconOf('augment', a.name), text: a.text };
