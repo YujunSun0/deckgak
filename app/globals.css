@@ -81,6 +81,7 @@ footer.wrap a { color: var(--sub); text-decoration: underline }
 .badge.hot { color: var(--key); border-color: var(--key) }
 .data-notice { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 10px; padding: 9px 12px; border: 1px solid #6b5a24; border-radius: 10px; background: #2a2413; color: #e9dcb4; font-size: .88rem }
 .data-notice::before { content: 'i'; flex: none; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #f0cf83; color: #2a2413; font: 700 .72rem/1 serif }
+.stat-hi { margin: 2px 0; color: #f0cf83; font-weight: 700; font-size: .9rem }
 .notice { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 14px 0 }
 
 /* 티어표 */
