@@ -2,10 +2,28 @@ import terms from '../data/terms.json' with { type: 'json' };
 import { compare } from './merge.mjs';
 import { patchAt } from './patch.mjs';
 import info from '../data/info.json' with { type: 'json' };
+import { ALIASES, ITEM_KINDS } from './aliases.ts';
 
 const AUGMENTS = new Set(info.augments.map((a) => a.name.replace(/\s+/g, '')));
 
 const items = new Set(terms.items);
+// 줄임말·예전 이름을 공식 아이템 이름으로 바꾼다(구원 → 정령의 형상, 찬란한 구원 → 찬란한 정령의 형상, 메인 탱템 → 탱템).
+export function itemName(n) {
+  const t = (n ?? '').trim();
+  if (items.has(t)) return t;
+  if (ITEM_KINDS[t]) return ITEM_KINDS[t];
+  const [, pre = '', body] = t.match(/^(찬란한 )?(.*)$/);
+  const full = ALIASES[body];
+  return full && items.has(pre + full) ? pre + full : t;
+}
+// 덱 하나의 아이템 이름을 모두 바꾼다. 바꾼 것이 있으면 true.
+export function fixItems(deck) {
+  let changed = false;
+  const fix = (list) => list.map((n) => { const m = itemName(n); if (m !== n) changed = true; return m; });
+  for (const c of deck.core_items ?? []) c.items = fix(c.items);
+  for (const r of deck.go_routes ?? []) for (const c of r.all_of ?? []) if (c.type === '아이템') c.names = fix(c.names);
+  return changed;
+}
 export const toSec = (t) => (/^\d+(:\d{1,2}){1,2}$/.test(t ?? '') ? t.split(':').reduce((s, n) => s * 60 + Number(n), 0) : null);
 
 export function warningsOf(deck, duration) {
@@ -19,7 +37,7 @@ export function warningsOf(deck, duration) {
     Object.values(v).forEach(visit);
   };
   visit(deck);
-  const check = (n) => { if (!items.has(n)) out.add(`공식 목록에 없는 아이템: ${n}`); };
+  const check = (n) => { if (!items.has(n) && !Object.values(ITEM_KINDS).includes(n)) out.add(`공식 목록에 없는 아이템: ${n}`); };
   deck.core_items.forEach((c) => c.items.forEach(check));
   deck.go_routes.forEach((r) => r.all_of.filter((c) => c.type === '아이템').forEach((c) => c.names.forEach(check)));
   return [...out];
@@ -49,6 +67,7 @@ export async function saveVideo(tx, { video: v, model, result }) {
 
   const log = [];
   for (const deck of result.decks) {
+    fixItems(deck);
     // 증강 소개 영상에서 증강 이름이 덱으로 나온 적이 있다(2026-12-13, 전방의 토대 등 4개).
     if (AUGMENTS.has(deck.deck_name?.replace(/\s+/g, ''))) { log.push(`뺌: ${deck.deck_name} (증강 이름)`); continue; }
     // 거절한 덱과, 이 영상이 이미 설명한 덱에는 합치지 않는다.
