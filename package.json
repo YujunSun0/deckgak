@@ -19,7 +19,8 @@
     "save": "node --env-file=.env scripts/save-results.mjs",
     "verify": "node scripts/verify.mjs",
     "daily": "node --env-file-if-exists=.env scripts/daily.mjs",
-    "boards": "node --env-file=.env scripts/boards.mjs"
+    "boards": "node --env-file=.env scripts/boards.mjs",
+    "unknown-terms": "node --env-file=.env scripts/unknown-terms.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

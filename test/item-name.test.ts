@@ -7,6 +7,8 @@ test('줄임말·예전 이름을 공식 아이템 이름으로 바꾼다', () =
   assert.equal(itemName('찬란한 구원'), '찬란한 정령의 형상');
   assert.equal(itemName('수맹'), '수호자의 맹세');
   assert.equal(itemName('메인 탱템'), '탱템');
+  assert.equal(itemName('방어 아이템'), '탱템');
+  assert.equal(itemName('찬템'), '찬란한 아이템');
   assert.equal(itemName('구원의 영혼'), '구원의 영혼'); // 증강 이름은 그대로
 });
 test('탱템 같은 종류 말은 경고하지 않고, 증강 칸 이름은 건드리지 않는다', () => {
