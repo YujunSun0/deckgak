@@ -9,7 +9,8 @@ export function db() {
   // 트랜잭션 풀러는 미리 준비한 쿼리를 못 쓰고, 한 연결에 쿼리를 겹쳐 보내면 멈추므로 둘 다 끈다.
   const pooled = new URL(process.env.DATABASE_URL).port === '6543';
   return (g.deckgakSql ??= postgres(process.env.DATABASE_URL, {
-    ssl: 'require', max: pooled ? 3 : 5, connect_timeout: 15, idle_timeout: pooled ? 5 : 60,
+    // 내 컴퓨터 전용 DB(127.0.0.1)는 암호화 연결이 없다.
+    ssl: /^(localhost|127\.0\.0\.1)$/.test(new URL(process.env.DATABASE_URL).hostname) ? false : 'require', max: pooled ? 3 : 5, connect_timeout: 15, idle_timeout: pooled ? 5 : 60,
     ...(pooled && { prepare: false, max_pipeline: 1 }),
   }));
 }
