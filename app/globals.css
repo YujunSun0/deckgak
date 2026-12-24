@@ -660,3 +660,24 @@ button.cell:focus-visible { outline-offset: -4px }
 .tip-changed b { color: var(--key); margin-right: 4px }
 .tip-changed small { color: var(--sub) }
 .lead { margin: 10px 0 0; font-size: 1.02rem; line-height: 1.55; color: var(--text) }
+
+/* 챔피언·아이템·시너지 개별 페이지 (/info/unit/아리) */
+.entity-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px }
+.entity-head h1 { margin: 0 0 4px }
+.entity-box { padding: 14px 16px; margin: 12px 0 }
+.entity-box h2 { margin: 0 0 10px; font-size: 1.05rem }
+.entity-box .lines-text { margin: 8px 0 0; line-height: 1.6 }
+.entity-traits, .entity-grid { display: flex; flex-wrap: wrap; gap: 8px 14px }
+.entity-link { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none }
+.entity-link:hover span { text-decoration: underline }
+.entity-stats { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0 }
+.entity-stats li { display: flex; flex-direction: column }
+.entity-stats b { font-size: 1.35rem; color: var(--key) }
+.entity-stats span { font-size: .8rem; color: var(--sub) }
+.entity-set { display: flex; align-items: center; gap: 12px; padding: 6px 0 }
+.entity-set + .entity-set { border-top: 1px solid var(--line) }
+.entity-set-items { display: flex; gap: 4px }
+.entity-into { display: inline-flex; align-items: center; gap: 6px }
+.recipe-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px }
+.entity-more { margin-top: 18px }
+@media (max-width: 640px) { .entity-head .icon-box img { --s: 52px } .entity-stats { gap: 20px } }

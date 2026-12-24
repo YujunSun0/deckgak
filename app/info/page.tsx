@@ -8,6 +8,8 @@ import { pageMeta, season } from '@/lib/seo';
 import { josa } from '@/lib/text';
 import { chipOn, groupLabel, GROUPS, STATS, statList, statValue, type Group, type Stat } from '@/lib/item-groups';
 import { Crumbs } from '@/components/crumbs';
+import Link from 'next/link';
+import { entityPath } from '@/lib/entity';
 import { ITEMS, made } from '@/lib/item-list';
 
 const ABOUT: Record<string, string> = { unit: '챔피언 스킬과 코스트', item: '아이템 조합법과 효과', trait: '시너지 효과와 단계', augment: '증강 효과' };
@@ -67,9 +69,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       {!count && <p className="notice">“{text}”와 맞는 이름이 없어요.</p>}
       {kind === 'unit' && [1, 2, 3, 4, 5, 7].map((c) => {
         const l = champs.filter((x) => x.cost === c);
-        return l.length ? <section key={c}><h2>{c}코스트</h2><div className="grid small">{l.map((x) => <div className="card holder" key={x.name}><Icon kind="unit" name={x.name} size={44} /><div><strong>{x.name}</strong>{(details.champions[x.name] ?? []).map((k, i) => <div key={i}><p className="sub">{k.traits.join(' · ')}</p><p className="skill">{k.skill}</p>{k.unlock && <p className="unlock"><b>해금</b> {k.unlock}</p>}</div>)}</div></div>)}</div></section> : null;
+        return l.length ? <section key={c}><h2>{c}코스트</h2><div className="grid small">{l.map((x) => <div className="card holder" key={x.name}><Icon kind="unit" name={x.name} size={44} /><div><strong><Link href={entityPath('unit', x.name)}>{x.name}</Link></strong>{(details.champions[x.name] ?? []).map((k, i) => <div key={i}><p className="sub">{k.traits.join(' · ')}</p><p className="skill">{k.skill}</p>{k.unlock && <p className="unlock"><b>해금</b> {k.unlock}</p>}</div>)}</div></div>)}</div></section> : null;
       })}
-      {kind === 'trait' && <div className="grid">{traits.map((x) => { const d = details.traits[x.name]; return <div className="card holder" key={x.name}><Icon kind="trait" name={x.name} size={44} /><div><strong>{x.name}</strong><p className="sub lines-text">{d?.text}</p>{d?.steps.filter((t) => t[1]).map((t) => <p className="step" key={t[0]}><b>{t[0]}</b> {t[1]}</p>)}<div className="icons">{info.champions.filter((c) => details.champions[c.name]?.some((k) => k.traits.includes(x.name))).map((c) => <Icon key={c.name} kind="unit" name={c.name} size={32} />)}</div></div></div>; })}</div>}
+      {kind === 'trait' && <div className="grid">{traits.map((x) => { const d = details.traits[x.name]; return <div className="card holder" key={x.name}><Icon kind="trait" name={x.name} size={44} /><div><strong><Link href={entityPath('trait', x.name)}>{x.name}</Link></strong><p className="sub lines-text">{d?.text}</p>{d?.steps.filter((t) => t[1]).map((t) => <p className="step" key={t[0]}><b>{t[0]}</b> {t[1]}</p>)}<div className="icons">{info.champions.filter((c) => details.champions[c.name]?.some((k) => k.traits.includes(x.name))).map((c) => <Icon key={c.name} kind="unit" name={c.name} size={32} />)}</div></div></div>; })}</div>}
       {kind === 'item' && sections.map(([label, list]) => <section key={label || 'all'}>{label && <h2>{label} <small>{list.length}개</small></h2>}<div className="grid small">{list.map((x) => <ItemCard key={x.name} x={x} stat={stat} tag={!label} />)}</div></section>)}
       {kind === 'augment' && <div className="grid small">{augs.map((x) => <div className="card holder" key={x.name}><Icon kind="augment" name={x.name} size={44} /><div><strong>{x.name}</strong><p className="sub">{x.text}</p></div></div>)}</div>}
     </>
@@ -84,7 +86,7 @@ function ItemCard({ x, stat, tag }: { x: (typeof ITEMS)[number]; stat: Stat | ''
       {tag && <span className="item-tag">{groupLabel(x.group)}</span>}
       <div className="item-top">
         <Icon kind="item" name={x.name} size={40} />
-        <div><strong>{x.name}</strong>
+        <div><strong><Link href={entityPath('item', x.name)}>{x.name}</Link></strong>
           {parts && <span className="recipe" aria-label={`조합: ${parts.join(' + ')}`}>{parts.map((n, i) => <Fragment key={i}>{i > 0 && '+'}<Icon kind="item" name={n} size={20} /></Fragment>)}</span>}
         </div>
       </div>
