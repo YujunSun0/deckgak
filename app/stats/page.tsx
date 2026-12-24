@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { DataNotice } from '@/components/data-notice';
+import { Crumbs } from '@/components/crumbs';
 import { Filter, one, type Query } from '@/components/filter';
 import { Icon, Tier, Units } from '@/components/ui';
 import { db } from '@/lib/db';
@@ -67,7 +68,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   });
   return (
     <>
-      <h1>통계</h1>
+      <h1>{KINDS[kind]} 통계 <small>롤토체스 시즌{season()}</small></h1>
+      <Crumbs list={[['통계', '/stats'], ...(kind === 'unit' ? [] : [[`${KINDS[kind]} 통계`, `/stats?kind=${kind}`] as [string, string]])]} />
       <div className="filters">
         <Filter path="/stats" q={q} name="kind" label="종류" options={Object.entries(KINDS).map(([k, v]) => [k === 'unit' ? '' : k, v])} />
         {kind === 'unit' && <Filter path="/stats" q={q} name="cost" label="코스트" options={[['', '1~5코'], ...[1, 2, 3, 4, 5, 7].map((c): [string, string] => [String(c), `${c}코`])]} />}

@@ -5,14 +5,31 @@ import { details } from '@/lib/details';
 import { info } from '@/lib/info';
 import { search } from '@/src/parse';
 import { pageMeta, season } from '@/lib/seo';
-import { chipOn, groupLabel, GROUPS, STATS, statList, statValue, type Stat } from '@/lib/item-groups';
+import { josa } from '@/lib/text';
+import { chipOn, groupLabel, GROUPS, STATS, statList, statValue, type Group, type Stat } from '@/lib/item-groups';
+import { Crumbs } from '@/components/crumbs';
 import { ITEMS, made } from '@/lib/item-list';
 
 const ABOUT: Record<string, string> = { unit: '챔피언 스킬과 코스트', item: '아이템 조합법과 효과', trait: '시너지 효과와 단계', augment: '증강 효과' };
+// 아이템 분류마다 따로 검색되게 제목, 설명, 대표 주소를 준다("롤체 유물 목록" 같은 검색어). [큰 제목, 검색 제목, 설명]
+const GROUP_META: Record<Group, [string, string, string]> = {
+  made: ['완성 아이템 목록', '완성 아이템 조합법 목록', '재료 2개로 만드는 완성 아이템의 조합법과 능력치, 효과'],
+  radiant: ['찬란한 아이템 목록', '찬란한 아이템 목록 (효과 정리)', '찬란한 아이템의 능력치와 효과'],
+  artifact: ['유물 목록', '유물 아이템 목록 (효과 정리)', '유물 아이템의 능력치와 효과'],
+  emblem: ['상징 목록', '상징 아이템 목록과 조합법', '시너지 상징 아이템의 조합법과 효과'],
+  support: ['지원 아이템 목록', '지원 아이템 목록 (효과 정리)', '지원 아이템의 능력치와 효과'],
+  trait: ['시너지 전용 아이템 목록', '시너지 전용 아이템 목록', '특정 시너지에서만 나오는 아이템의 효과'],
+  consumable: ['소모품 목록', '소모품 아이템 목록', '소모품 아이템의 효과'],
+  part: ['재료 아이템 목록', '재료 아이템 목록', '완성 아이템의 재료가 되는 기본 아이템과 능력치'],
+};
+const TITLE: Record<string, string> = { unit: '챔피언 도감 (스킬, 코스트)', item: '아이템 조합법 도감', trait: '시너지 도감 (효과, 단계)', augment: '증강 도감 (효과 정리)' };
+const LEAD: Record<string, string> = { unit: '챔피언의 코스트, 시너지, 스킬', item: '아이템 조합법, 능력치, 효과', trait: '시너지 효과와 단계별 수치', augment: '증강 효과' };
+const groupOfQuery = (q: Query) => GROUPS.find(([g]) => g === one(q.g))?.[0] ?? '';
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
-  const k = one((await searchParams).kind), kind = k in ABOUT ? k : 'unit';
-  return pageMeta(kind === 'unit' ? '/info' : `/info?kind=${kind}`, `롤토체스 시즌${season()} ${ABOUT[kind].split(/[과와]/)[0]} 도감`,
-    `롤토체스(롤체) 시즌${season()} ${ABOUT[kind]}을 한곳에서 찾아보세요.`);
+  const q = await searchParams, k = one(q.kind), kind = k in ABOUT ? k : 'unit', g = kind === 'item' ? groupOfQuery(q) : '';
+  if (g) return pageMeta(`/info?kind=item&g=${g}`, `롤체 시즌${season()} ${GROUP_META[g][1]}`, `롤토체스(롤체) 시즌${season()} ${josa(GROUP_META[g][2], '을', '를')} 한곳에서 볼 수 있어요.`);
+  return pageMeta(kind === 'unit' ? '/info' : `/info?kind=${kind}`, `롤토체스 시즌${season()} ${TITLE[kind]}`,
+    `롤토체스(롤체) 시즌${season()} ${josa(ABOUT[kind], '을', '를')} 한곳에서 찾아보세요.`);
 }
 const KINDS: Record<string, string> = { unit: '챔피언', item: '아이템', trait: '시너지', augment: '증강' };
 const ORDER = GROUPS.map(([g]) => g);
@@ -22,14 +39,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const pick = <T extends { name: string }>(a: T[]) => (text ? search(text, a.map((x) => x.name)).map((n) => a.find((x) => x.name === n)!) : a);
   const champs = pick(info.champions), traits = pick(info.traits), augs = pick(info.augments);
   // 아이템: 분류(g) → 능력치(stat, 그 값이 큰 순) → 이름순(sort=name)
-  const group = GROUPS.find(([g]) => g === one(q.g))?.[0] ?? '', stat = STATS.find(([k]) => k === one(q.stat))?.[0] ?? '', byName = one(q.sort) === 'name';
+  const group = groupOfQuery(q), stat = STATS.find(([k]) => k === one(q.stat))?.[0] ?? '', byName = one(q.sort) === 'name';
   const items = pick(ITEMS).filter((x) => (!group || x.group === group) && (!stat || statValue(stat, x.stats) > 0))
     .sort((a, b) => (byName ? a.name.localeCompare(b.name, 'ko') : stat ? statValue(stat, b.stats) - statValue(stat, a.stats) : ORDER.indexOf(a.group) - ORDER.indexOf(b.group)));
   const sections = !group && !stat && !byName ? GROUPS.map(([g, label]) => [label, items.filter((x) => x.group === g)] as const).filter(([, l]) => l.length) : [['', items] as const];
   const count = { unit: champs, item: items, trait: traits, augment: augs }[kind]!.length;
   return (
     <>
-      <h1>도감</h1>
+      <h1>{group ? GROUP_META[group][0] : `${KINDS[kind]} 도감`} <small>롤토체스 시즌{season()}</small></h1>
+      <p className="sub">{group ? `${GROUP_META[group][2]}예요.` : `롤체 시즌${season()} ${josa(LEAD[kind], '을', '를')} 한곳에 모았어요.`}</p>
+      <Crumbs list={[['도감', '/info'], ...(kind === 'unit' ? [] : [[`${KINDS[kind]} 도감`, `/info?kind=${kind}`] as [string, string]]), ...(group ? [[GROUP_META[group][0], `/info?kind=item&g=${group}`] as [string, string]] : [])]}
+        names={text ? undefined : (kind === 'item' ? items : kind === 'trait' ? traits : kind === 'augment' ? augs : champs).map((x) => x.name)} />
       <div className="filters">
         <Filter path="/info" q={q} name="kind" label="종류" options={Object.entries(KINDS).map(([k, v]) => [k === 'unit' ? '' : k, v])} />
         <form className="find" action="/info">

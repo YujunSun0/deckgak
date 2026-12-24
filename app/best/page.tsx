@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { num, statPatch } from '@/lib/decks';
 import { info } from '@/lib/info';
 import { pageMeta, season } from '@/lib/seo';
+import { Crumbs } from '@/components/crumbs';
+
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta('/best', `롤체 3신기 한눈에 보기 (시즌${season()})`, `롤토체스 시즌${season()} 챔피언별 3신기(가장 잘 맞는 아이템 3개)를 실제 게임 전적으로 한눈에 보여드려요. 코스트별로 볼 수 있어요.`);
@@ -20,7 +22,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const few = champs.filter((x) => games(x.name) < MIN && tops.get(x.name)?.length).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'ko'));
   return (
     <>
-      <h1>챔피언 3신기</h1>
+      <h1>챔피언 3신기 <small>롤체 시즌{season()}</small></h1>
+      <Crumbs list={[['3신기', '/best']]} />
       <p className="sub">패치 {patch} · 다이아 이상 전적에서 가장 많이 쓴 아이템 3개 묶음 · {MIN}판 이상</p>
       <div className="filters"><Filter path="/best" q={q} name="cost" label="코스트" options={[['', '전체'], ...COSTS.map((c): [string, string] => [String(c), `${c}코`])]} /></div>
       {!rows.length && <p className="notice">아직 모은 전적이 없어요.</p>}

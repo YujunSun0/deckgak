@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { pct, when } from '@/lib/decks';
 import { profileIcon, rankIcon } from '@/lib/info';
 import { pageMeta } from '@/lib/seo';
+import { Crumbs } from '@/components/crumbs';
+
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta('/ranking', '롤토체스 랭킹 (챌린저, 그랜드마스터, 마스터)', '한국 서버 롤토체스 상위 랭커 순위와 티어별 랭킹을 보여드려요.');
@@ -13,7 +15,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const rows = await sql`select rank, prev, icon, tier, division, name, lp, wins, games, hot, updated_at from rankings where ${tier} in ('', tier) order by rank`;
   return (
     <>
-      <h1>한국 서버 랭킹</h1>
+      <h1>한국 서버 랭킹 <small>롤토체스</small></h1>
+      <p className="sub">한국 서버 롤토체스 챌린저, 그랜드마스터, 마스터 순위예요.</p>
+      <Crumbs list={[['랭킹', '/ranking']]} />
       <div className="filters"><Filter path="/ranking" q={q} name="tier" label="티어" options={[['', '전체'], ...(Object.entries(NAME) as [string, string][])]} /></div>
       {rows.length ? (
         <>

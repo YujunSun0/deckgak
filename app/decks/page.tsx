@@ -6,6 +6,8 @@ import { TierTable } from '@/components/tier-table';
 import { DeckCard } from '@/components/ui';
 import { allDecks, byNewest, byTier, planOf, statPatch, type Deck } from '@/lib/decks';
 import { pageMeta, season } from '@/lib/seo';
+import { Crumbs } from '@/components/crumbs';
+
 import { currentPatch } from '@/src/patch.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -29,7 +31,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
     .sort(cards ? byNewest : byTier);
   return (
     <>
-      <h1>덱 티어표 <small>{list.length}개</small></h1>
+      <h1>덱 티어표 <small>롤토체스 시즌{season()} · {list.length}개</small></h1>
+      <Crumbs list={[['덱 티어표', '/decks'], ...(STYLE[style] ? [[`${STYLE[style]} 티어표`, `/decks?style=${style}`] as [string, string]] : [])]} names={list.map((d) => d.name)} />
       <p className="sub">패치 {await statPatch()} 실제 게임에서 많이 쓰는 덱 · 티어는 평균 등수 기준 · 픽률은 그 덱을 쓴 비율</p>
       <DataNotice />
       {!period && !style && !flow && !one(q.view) && <Rising decks={all} />}

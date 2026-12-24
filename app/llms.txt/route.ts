@@ -1,3 +1,5 @@
+import { GROUPS, groupLabel } from '@/lib/item-groups';
+import { notes } from '@/data/notes.mjs';
 // AI 검색(ChatGPT, Claude, 퍼플렉시티 등)이 사이트를 빨리 이해하도록 요약한 안내문(llmstxt.org 형식).
 import { allDecks, byTier, planOf, risingDecks, statPatch } from '@/lib/decks';
 import { RISE_DAYS, riseText } from '@/lib/rising';
@@ -26,10 +28,12 @@ export async function GET() {
 - [덱 티어표](${SITE_URL}/decks): 지금 패치의 덱 티어, 리롤·8레벨·9레벨 덱
 - [3신기](${SITE_URL}/best): 챔피언별로 가장 잘 맞는 아이템 3개
 - [통계](${SITE_URL}/stats): 챔피언, 아이템, 시너지, 덱별 평균 등수와 픽률
-- [도감](${SITE_URL}/info): 챔피언, 아이템 조합법, 시너지, 증강
-- [패치노트](${SITE_URL}/patch): 최신 패치 요약
+- [도감](${SITE_URL}/info): 챔피언, [아이템 조합법](${SITE_URL}/info?kind=item), [시너지](${SITE_URL}/info?kind=trait), [증강](${SITE_URL}/info?kind=augment)
+- 아이템 분류별 목록: ${GROUPS.map(([g]) => `[${groupLabel(g)}](${SITE_URL}/info?kind=item&g=${g})`).join(', ')}
+- [패치노트](${SITE_URL}/patch): 최신 패치 요약. 지난 패치: ${notes.slice(1).map((n) => `[${n.patch}](${SITE_URL}/patch?v=${n.patch})`).join(', ') || '없음'}
+- [한국 서버 랭킹](${SITE_URL}/ranking): 챌린저, 그랜드마스터, 마스터 순위
 - [자주 묻는 질문](${SITE_URL}/faq): 티어 기준, 공략 패치와 전적 패치, 지금 뜨는 덱 기준, 갱신 주기
-- [배치툴](${SITE_URL}/tools/builder), [리롤 확률](${SITE_URL}/tools/odds), [해금 조건](${SITE_URL}/tools/unlock)
+- 도구: [배치툴](${SITE_URL}/tools/builder), [리롤 확률 계산기](${SITE_URL}/tools/odds), [스미치 해금 도우미](${SITE_URL}/tools/smeech), [해금 조건 정리](${SITE_URL}/tools/unlock)
 
 ## 지금 뜨는 덱 (패치 ${guide} 공략 영상, 최근 ${RISE_DAYS}일 기준)
 ${risingDecks(decks).some((x) => x.rise.old) ? '새 패치 공략 영상이 아직 적어, "직전 패치 포함" 덱은 직전 패치 영상도 함께 셌다.\n' : ''}${risingDecks(decks).map(({ deck, rise }) => `- [${deck.name}](${SITE_URL}/decks/${deck.id}): ${riseText(rise)}`).join('\n') || '- 아직 없음'}

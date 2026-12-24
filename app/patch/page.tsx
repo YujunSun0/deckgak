@@ -4,9 +4,15 @@ import { notes, SCHEDULE_URL } from '@/data/notes.mjs';
 import { costOf, type Kind } from '@/lib/info';
 import { nextPatch } from '@/lib/notes';
 import { pageMeta } from '@/lib/seo';
+import { Crumbs } from '@/components/crumbs';
+
 import { currentPatch } from '@/src/patch.mjs';
 
-export const metadata = pageMeta('/patch', `롤토체스 패치노트 ${currentPatch()} 요약`, `롤토체스(롤체) 최신 패치노트를 챔피언, 시너지, 아이템, 증강별로 쉽게 정리했어요.`);
+// 패치마다 따로 검색되게("롤토체스 19.1 패치노트") 지난 패치는 ?v=로 대표 주소를 따로 준다.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Query> }) {
+  const want = one((await searchParams).v), n = notes.find((x) => x.patch === want), latest = !n || n === notes[0], v = n?.patch ?? currentPatch();
+  return pageMeta(latest ? '/patch' : `/patch?v=${v}`, `롤토체스 패치노트 ${v} 요약`, `롤토체스(롤체) ${v} 패치노트를 챔피언, 시너지, 아이템, 증강별로 쉽게 정리했어요. 상향, 하향, 조정을 한눈에 볼 수 있어요.`);
+}
 type Item = [Kind | '', string, 'up' | 'down' | 'mix', ...string[]];
 const DIR = { up: '▲ 상향', down: '▼ 하향', mix: '● 조정' };
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
@@ -14,7 +20,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const groups = n.groups as unknown as [string, Item[]][], all = groups.flatMap((g) => g[1]);
   return (
     <>
-      <h1>패치노트</h1>
+      <h1>패치노트 <small>롤토체스 {n.patch}</small></h1>
+      <Crumbs list={[['패치노트', '/patch'], ...(n === notes[0] ? [] : [[`${n.patch} 패치노트`, `/patch?v=${n.patch}`] as [string, string]])]} />
       <div className="card next-patch">
         {next ? <><strong className="dday">{next.dday}</strong><div><b>다음 패치 {next.patch} · {next.date} 예상</b><p className="sub">라이엇 공식 일정은 미국 시간 {next.us}이에요. 날짜는 바뀔 수 있어요. <a href={SCHEDULE_URL} target="_blank" rel="noopener">공식 일정 보기</a></p></div></>
           : <div><b>다음 패치 일정이 아직 나오지 않았어요.</b><p className="sub"><a href={SCHEDULE_URL} target="_blank" rel="noopener">공식 일정 보기</a></p></div>}

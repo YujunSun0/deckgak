@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { statPatch } from '@/lib/decks';
 import { RISE_DAYS, RISE_MIN } from '@/lib/rising';
 import { jsonLd, pageMeta, SITE_URL } from '@/lib/seo';
+import { Crumbs } from '@/components/crumbs';
 import { currentPatch } from '@/src/patch.mjs';
 import { MIN_GAMES } from '@/src/tier.mjs';
 
@@ -38,6 +39,7 @@ export default async function Page() {
     <article className="policy">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} />
       <h1>자주 묻는 질문</h1>
+      <Crumbs list={[['자주 묻는 질문', '/faq']]} />
       {items.map((x) => (
         <section key={x.q}>
           <h2>{x.q}</h2>

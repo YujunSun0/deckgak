@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { DeckDetail } from '@/components/deck-detail';
+import { Crumbs } from '@/components/crumbs';
 import { findDeck } from '@/lib/decks';
 import { deckDescription, jsonLd, pageMeta, season, SITE_NAME, SITE_URL } from '@/lib/seo';
 
@@ -24,5 +25,5 @@ export default async function Page({ params }: Props) {
     about: { '@type': 'VideoGame', name: '전략적 팀 전투 (롤토체스, TFT)' }, publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
     citation: d.sources.slice(0, 5).map((s) => ({ '@type': 'VideoObject', name: s.title, url: `https://www.youtube.com/watch?v=${s.video_id}`, author: s.channel })),
   };
-  return <><script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} /><DeckDetail deck={d} /></>;
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ld)} /><Crumbs list={[['덱 티어표', '/decks'], [d.name, `/decks/${d.id}`]]} /><DeckDetail deck={d} /></>;
 }
