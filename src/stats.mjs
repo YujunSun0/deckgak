@@ -53,11 +53,40 @@ export function generalStats(games) {
 
 // decks: [{id, name, carry, details: [영상이 설명한 덱]}]
 // 전적에서 덱의 대표 배치를 찾는다. 영상마다 찾아보고 비슷한 배치가 가장 많은 것을 쓴다.
+// 영상들의 후반 배치(영상마다 가장 높은 레벨, 6기물 이상)에서 2개 이상, 절반 이상에 함께 나온 기물. 후반 배치가 2개 미만이면 판단하지 않는다.
+export function videoCore(details) {
+  const late = details.map((x) => (x.boards ?? []).filter((b) => (b.units?.length ?? 0) >= 6).sort((a, b) => (b.level ?? 0) - (a.level ?? 0))[0]).filter(Boolean);
+  if (late.length < 2) return null;
+  const count = new Map();
+  late.forEach((b) => new Set(b.units).forEach((u) => count.set(u, (count.get(u) ?? 0) + 1)));
+  const ranked = [...count].sort((a, b) => b[1] - a[1]);
+  const units = ranked.filter(([, n]) => n >= Math.max(2, Math.ceil(late.length / 2))).map(([u]) => u);
+  const levels = late.map((b) => b.level).filter(Boolean);
+  const level = levels.length ? +[...Map.groupBy(levels, (l) => l)].sort((a, b) => b[1].length - a[1].length || b[0] - a[0])[0][0] : Math.max(units.length, 8);
+  return { units, ranked: ranked.map(([u]) => u), level, boards: late.length };
+}
+
+export const FIT = 0.6;
+// 전적 배치표의 가장 흔한 레벨이 영상 공통 기물을 얼마나 담는지(0~1).
+export function videoFit(final, core) {
+  const main = final.levels.reduce((a, b) => (b.games > a.games ? b : a)).units;
+  return core.units.filter((u) => main.includes(u)).length / core.units.length;
+}
+
+// 전적에서 영상 구성을 찾지 못했을 때 쓰는 영상 기준 배치표. 별과 아이템은 없다.
+export function videoFinal(core) {
+  const units = [...core.units, ...core.ranked.filter((u) => !core.units.includes(u))].filter((u) => real.has(u)).slice(0, core.level);
+  return { levels: [{ level: core.level, games: 0, units }], core: core.units, flex: [], cluster: 0, video: core.boards };
+}
+
 export function findFinals(games, decks) {
   const { findBoards } = createMatcher(games);
   const out = new Map();
   for (const d of decks) {
     const found = d.details.map((x) => findBoards({ ...x, carry: x.carry ?? d.carry })).filter((f) => f?.levels?.length).sort((a, b) => b.cluster - a.cluster)[0];
+    const core = videoCore(d.details);
+    // 전적에서 뽑은 배치가 영상 구성과 많이 다르면(예: 새 패치 덱이 앞 패치 전적의 다른 덱에 붙음) 영상 기준 배치표를 쓴다.
+    if (core?.units.length && (!found || videoFit(found, core) < FIT)) { out.set(d.id, found ? videoFinal(core) : null); continue; }
     out.set(d.id, found ? { levels: found.levels, core: found.core, flex: found.flex, cluster: found.cluster } : null);
   }
   return out;
